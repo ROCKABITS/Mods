@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="realmbarber"
+version="0.1.0"
+displayName="Realm Barber"
+description="Cut, blend and colour sculpted hair by hand. Practise on a training head or run a barbershop with other players."
+[[dependencies.realmbarber]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.realmbarber]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.256,21.2)"
+ordering="NONE"
+side="BOTH"

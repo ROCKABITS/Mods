@@ -1,0 +1,406 @@
+package pt.realmbarber;
+
+import net.minecraft.core.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.*;
+
+public final class Services {
+    private enum Phase {
+        QUOTE,
+        INVITE,
+        WORK,
+        REVIEW
+    }
+
+    private static final Map<UUID, Visit> visits = new HashMap<>();
+    private static final UUID MIRROR = new UUID(0, 0);
+
+    private static final class Visit {
+        final UUID id = UUID.randomUUID(), barber, client;
+        final StationData station;
+        final ServerLevel level;
+        final Direction initialFacing;
+        final Deque<Hair> undo = new ArrayDeque<>();
+        final Hair original;
+        Hair draft;
+        Phase phase;
+        int price;
+        long touched, strokeTick = -1;
+        int edits;
+        boolean newGesture = true, watchDirty = false, actorDirty = false;
+        String request = "";
+
+        Visit(ServerPlayer b, ServerPlayer c, StationData st) {
+            barber = b.getUUID();
+            client = c == null ? null : c.getUUID();
+            level = b.serverLevel();
+            station = st;
+            initialFacing = st.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+            Hair initial = c == null ? st.hair : style(c);
+            original = initial.copy();
+            draft = initial.copy();
+            phase = c == null ? Phase.WORK : Phase.QUOTE;
+            touched = level.getGameTime();
+        }
+
+        ServerPlayer player(UUID id) {
+            return id == null ? null : level.getServer().getPlayerList().getPlayer(id);
+        }
+
+        boolean valid() {
+            var b = player(barber);
+            BlockPos pos = station.getBlockPos();
+            if (station.isRemoved()
+                    || b == null
+                    || b.level() != level
+                    || !b.isAlive()
+                    || b.isSpectator()
+                    || b.distanceToSqr(pos.getCenter()) > 36
+                    || !level.hasChunkAt(pos)
+                    || level.getBlockEntity(pos) != station) return false;
+            if (client == null) return true;
+            var c = player(client);
+            return c != null
+                    && c.isAlive()
+                    && c.getVehicle() instanceof BarberSeat seat
+                    && seat.level() == level
+                    && seat.anchor().equals(pos);
+        }
+
+        boolean involves(UUID p) {
+            return barber.equals(p) || p.equals(client);
+        }
+
+        void snapshot() {
+            if (!newGesture) return;
+            if (undo.size() >= 24) undo.removeLast();
+            undo.push(draft.copy());
+            newGesture = false;
+        }
+    }
+
+    private static Hair style(ServerPlayer p) {
+        return StyleBook.get(p.server).styles.getOrDefault(p.getUUID(), new Hair());
+    }
+
+    private static void feedback(ServerPlayer p, String key) {
+        if (p != null) p.displayClientMessage(Component.translatable("barber." + key), true);
+    }
+
+    private static CompoundTag view(String mode, UUID session, UUID subject, Hair hair) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("Mode", mode);
+        tag.putUUID("Session", session);
+        if (subject != null) tag.putUUID("Subject", subject);
+        if (hair != null) tag.put("Hair", hair.save());
+        return tag;
+    }
+
+    private static void show(Visit v, ServerPlayer p, String mode) {
+        if (p == null) return;
+        var t = view(mode, v.id, v.client, v.draft);
+        t.putInt("Price", v.price);
+        t.putString("Request", v.request);
+        t.put("Original", v.original.save());
+        t.putBoolean(
+                "Existing",
+                v.client == null
+                        || StyleBook.get(v.level.getServer()).styles.containsKey(v.client));
+        var other = v.player(p.getUUID().equals(v.barber) ? v.client : v.barber);
+        t.putString("Other", other == null ? "" : other.getGameProfile().getName());
+        BarberNet.send(p, t);
+    }
+
+    public static void mirror(ServerPlayer p) {
+        if (visits.values().stream().anyMatch(v -> v.involves(p.getUUID()))) return;
+        var stored = StyleBook.get(p.server).styles.get(p.getUUID());
+        BarberNet.send(p, view("mirror", MIRROR, p.getUUID(), stored));
+    }
+
+    static void interact(ServerPlayer b, BlockPos pos) {
+        if (b.isSpectator() || !(b.level().getBlockEntity(pos) instanceof StationData station))
+            return;
+        var level = b.serverLevel();
+        for (var v : List.copyOf(visits.values())) if (!v.valid()) end(v, "cancelled");
+        if (visits.values().stream()
+                .anyMatch(v -> v.station == station || v.involves(b.getUUID()))) {
+            feedback(b, "busy");
+            return;
+        }
+        ServerPlayer client = null;
+        if (station.getBlockState().is(RealmBarber.CHAIR.get())) {
+            var seats =
+                    level.getEntitiesOfClass(
+                            BarberSeat.class,
+                            new AABB(pos),
+                            s -> s.anchor().equals(pos) && s.isVehicle());
+            if (seats.isEmpty()) {
+                if (b.isPassenger()
+                        || !level.getBlockState(pos.above())
+                                .getCollisionShape(level, pos.above())
+                                .isEmpty()) {
+                    feedback(b, "seat_blocked");
+                    return;
+                }
+                var seat = new BarberSeat(RealmBarber.SEAT.get(), level);
+                seat.place(
+                        pos,
+                        station.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+                if (level.addFreshEntity(seat) && b.startRiding(seat, true)) {
+                    b.setYRot(seat.getYRot());
+                    feedback(b, "seated");
+                } else seat.discard();
+                return;
+            }
+            if (!(seats.getFirst().getFirstPassenger() instanceof ServerPlayer c) || c == b) return;
+            if (visits.values().stream().anyMatch(v -> v.involves(c.getUUID()))) {
+                feedback(b, "busy");
+                return;
+            }
+            client = c;
+        }
+        Visit v = new Visit(b, client, station);
+        visits.put(v.id, v);
+        show(v, b, client == null ? "work" : "quote");
+    }
+
+    static void act(ServerPlayer p, BarberNet.Action a) {
+        Visit v = visits.get(a.session());
+        if (v == null || !v.involves(p.getUUID())) return;
+        if (!v.valid()) {
+            end(v, "cancelled");
+            return;
+        }
+        boolean barber = v.barber.equals(p.getUUID());
+        if (a.action().equals("cancel")) {
+            end(v, "cancelled");
+            return;
+        }
+        if (!barber) {
+            if (a.action().equals("accept") && v.phase == Phase.INVITE) {
+                v.request = a.note().strip();
+                v.phase = Phase.WORK;
+                v.touched = v.level.getGameTime();
+                show(v, v.player(v.barber), "work");
+                show(v, p, "watch");
+            } else if (a.action().equals("approve") && v.phase == Phase.REVIEW) settle(v, p);
+            return;
+        }
+        if (a.action().equals("quote")
+                && v.phase == Phase.QUOTE
+                && a.value() >= 0
+                && a.value() <= 64) {
+            v.price = a.value();
+            v.phase = Phase.INVITE;
+            v.touched = v.level.getGameTime();
+            show(v, p, "wait");
+            show(v, v.player(v.client), "invite");
+            return;
+        }
+        if (v.phase != Phase.WORK) return;
+        long now = v.level.getGameTime();
+        v.touched = now;
+        if (v.strokeTick != now) {
+            v.strokeTick = now;
+            v.edits = 0;
+        }
+        if ((v.edits += 1 + a.cells().length) > 128) {
+            v.actorDirty = true;
+            return;
+        }
+        switch (a.action()) {
+            case "begin" -> v.newGesture = true;
+            case "turn" -> {
+                if (a.value() < 0 || a.value() > 3) return;
+                Direction facing = v.initialFacing;
+                for (int i = 0; i < a.value(); i++) facing = facing.getClockWise();
+                v.level.setBlock(
+                        v.station.getBlockPos(),
+                        v.station
+                                .getBlockState()
+                                .setValue(BlockStateProperties.HORIZONTAL_FACING, facing),
+                        2);
+                var client = v.player(v.client);
+                if (client != null && client.getVehicle() instanceof BarberSeat seat) {
+                    seat.setYRot(facing.toYRot());
+                    client.setYBodyRot(facing.toYRot());
+                    client.setYHeadRot(facing.toYRot());
+                }
+            }
+            case "undo" -> {
+                if (!v.undo.isEmpty()) {
+                    v.draft = v.undo.pop();
+                    v.newGesture = true;
+                    show(v, p, "sync");
+                    v.watchDirty = true;
+                }
+            }
+            case "texture" -> {
+                if (a.value() >= 0
+                        && a.value() <= 2
+                        && v.draft.texture != a.value()
+                        && Tools.has(p, "barber_comb")) {
+                    v.newGesture = true;
+                    v.snapshot();
+                    v.draft.texture = a.value();
+                    v.watchDirty = true;
+                }
+                show(v, p, "sync");
+            }
+            case "finish" -> {
+                if (v.client == null) {
+                    v.station.finish(v.draft);
+                    end(v, "saved");
+                } else {
+                    v.phase = Phase.REVIEW;
+                    show(v, v.player(v.client), "review");
+                    show(v, p, "wait");
+                }
+            }
+            case "cut" -> {
+                int index = a.value() >>> 8, setting = a.value() & 255;
+                if (index >= Hair.Stroke.values().length) return;
+                Hair.Stroke op = Hair.Stroke.values()[index];
+                if (!Tools.allowed(p, op, setting)) {
+                    show(v, p, "sync");
+                    feedback(p, "tool_missing");
+                    return;
+                }
+                if (a.cells().length == 0) return;
+                v.snapshot();
+                for (int cell : a.cells())
+                    if (v.draft.apply(op, cell, setting)) v.watchDirty = true;
+            }
+        }
+    }
+
+    private static void settle(Visit v, ServerPlayer client) {
+        ServerPlayer b = v.player(v.barber);
+        if (b == null) return;
+        var inventory = client.getInventory();
+        int funds =
+                inventory.items.stream()
+                        .filter(s -> s.is(Items.EMERALD))
+                        .mapToInt(ItemStack::getCount)
+                        .sum();
+        if (funds < v.price) {
+            feedback(client, "funds");
+            show(v, client, "funds");
+            return;
+        }
+        int due = v.price;
+        for (var stack : inventory.items) {
+            if (due == 0) break;
+            if (stack.is(Items.EMERALD)) {
+                int n = Math.min(due, stack.getCount());
+                stack.shrink(n);
+                due -= n;
+            }
+        }
+        if (v.price > 0) {
+            inventory.setChanged();
+            var pay = new ItemStack(Items.EMERALD, v.price);
+            b.addItem(pay);
+            if (!pay.isEmpty()) b.drop(pay, false);
+        }
+        var book = StyleBook.get(client.server);
+        book.styles.put(client.getUUID(), v.draft.copy());
+        book.setDirty();
+        publish(client);
+        end(v, "saved");
+    }
+
+    private static void end(Visit v, String why) {
+        visits.remove(v.id);
+        for (var p : new ServerPlayer[] {v.player(v.barber), v.player(v.client)})
+            if (p != null) {
+                var t = view("close", v.id, null, null);
+                BarberNet.send(p, t);
+                feedback(p, why);
+            }
+    }
+
+    private static void syncStyle(ServerPlayer to, ServerPlayer subject) {
+        var hair = StyleBook.get(subject.server).styles.get(subject.getUUID());
+        if (hair != null) BarberNet.send(to, view("style", MIRROR, subject.getUUID(), hair));
+    }
+
+    private static void publish(ServerPlayer subject) {
+        syncStyle(subject, subject);
+        for (var p :
+                subject.serverLevel()
+                        .getChunkSource()
+                        .chunkMap
+                        .getPlayers(subject.chunkPosition(), false))
+            if (p != subject) syncStyle(p, subject);
+    }
+
+    @SubscribeEvent
+    public static void seatedClient(
+            net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
+                || !(e.getTarget() instanceof net.minecraft.world.entity.player.Player subject)
+                || !(subject.getVehicle() instanceof BarberSeat seat)) return;
+        if (e.getEntity() instanceof ServerPlayer barber) interact(barber, seat.anchor());
+        e.setCancellationResult(
+                net.minecraft.world.InteractionResult.sidedSuccess(e.getLevel().isClientSide));
+        e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void track(PlayerEvent.StartTracking e) {
+        if (e.getEntity() instanceof ServerPlayer viewer
+                && e.getTarget() instanceof ServerPlayer subject) syncStyle(viewer, subject);
+    }
+
+    @SubscribeEvent
+    public static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) syncStyle(p, p);
+    }
+
+    @SubscribeEvent
+    public static void returnToWorld(PlayerEvent.PlayerRespawnEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) publish(p);
+    }
+
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        for (var v : List.copyOf(visits.values()))
+            if (v.involves(e.getEntity().getUUID())) end(v, "cancelled");
+    }
+
+    @SubscribeEvent
+    public static void tick(ServerTickEvent.Post e) {
+        if (e.getServer().getTickCount() % 4 != 0) return;
+        for (var v : List.copyOf(visits.values())) {
+            if (!v.valid()
+                    || v.level.getGameTime() - v.touched > (v.phase == Phase.WORK ? 12000 : 2400))
+                end(v, "cancelled");
+            else if (v.phase == Phase.WORK) {
+                if (v.watchDirty) {
+                    v.watchDirty = false;
+                    show(v, v.player(v.client), "sync");
+                }
+                if (v.actorDirty) {
+                    v.actorDirty = false;
+                    show(v, v.player(v.barber), "sync");
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void stop(ServerStoppedEvent e) {
+        visits.clear();
+    }
+}

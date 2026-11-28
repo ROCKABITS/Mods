@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  N",
+    " S ",
+    "N  "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:shears"
+    },
+    "N": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "result": {
+    "id": "realmbarber:barber_shears",
+    "count": 1
+  }
+}
