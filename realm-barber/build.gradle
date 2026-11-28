@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.148'
 }
-version = '0.1.0'
+version = '0.1.1'
 group = 'pt.realmbarber'
 base { archivesName = 'realm-barber' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -18,6 +18,8 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 repositories { mavenCentral() }
 dependencies {
+    compileOnly files('../mod-pronto/realm-origins-0.5.7.jar')
+    testRuntimeOnly files('../mod-pronto/realm-origins-0.5.7.jar')
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

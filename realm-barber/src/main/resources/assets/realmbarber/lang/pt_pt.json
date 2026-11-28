@@ -35,10 +35,10 @@
   "barber.practice": "Cabeça de treino",
   "barber.working": "A cortar · %s",
   "barber.quote": "Propor um corte a %s",
-  "barber.invite": "%s propõe um corte por %s esmeralda(s)",
+  "barber.invite": "%s propõe um corte por %s",
   "barber.watch": "Espelho · %s",
   "barber.wait": "À espera de %s",
-  "barber.review": "Revê o corte · %s esmeralda(s)",
+  "barber.review": "Revê o corte · %s",
   "barber.mirror": "Espelho de mão",
   "barber.compare": "Segura Espaço para ver o original",
   "barber.help_key": "H · Controlos",
@@ -55,5 +55,12 @@
   "barber.hint_shears": "Arrasta com o botão direito para levantar · Clica nas pontas para aparar",
   "barber.hint_lifted": "Clica na madeixa levantada à altura que queres cortar",
   "barber.hint_stroke": "Arrasta sobre o cabelo · Usa as setas para rodar a cadeira",
-  "subtitles.realmbarber.clip": "Máquina a aparar"
+  "subtitles.realmbarber.clip": "Máquina a aparar",
+  "barber.wallet": "Carteira (€)",
+  "barber.emeralds": "Esmeraldas",
+  "barber.switch_currency": "Mudar a forma de pagamento",
+  "barber.asking_wallet": "Preço em euros (ex. 12,50)",
+  "barber.wallet_price_invalid": "Introduz um preço em euros com até duas casas decimais.",
+  "barber.one_emerald": "%s esmeralda",
+  "barber.emerald_count": "%s esmeraldas"
 }

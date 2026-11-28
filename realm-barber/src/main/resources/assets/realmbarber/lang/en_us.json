@@ -35,10 +35,10 @@
   "barber.practice": "Training head",
   "barber.working": "Cutting · %s",
   "barber.quote": "Offer a haircut to %s",
-  "barber.invite": "%s offers a cut for %s emerald(s)",
+  "barber.invite": "%s offers a haircut for %s",
   "barber.watch": "Mirror · %s",
   "barber.wait": "Waiting for %s",
-  "barber.review": "Check your cut · %s emerald(s)",
+  "barber.review": "Review your haircut · %s",
   "barber.mirror": "Hand mirror",
   "barber.compare": "Hold Space for the original",
   "barber.help_key": "H · Controls",
@@ -55,5 +55,12 @@
   "barber.hint_shears": "Right-drag to lift a lock · Click the ends to trim",
   "barber.hint_lifted": "Click across the lifted lock to choose the length",
   "barber.hint_stroke": "Drag over the hair · Arrow keys to turn the chair",
-  "subtitles.realmbarber.clip": "Clippers buzz"
+  "subtitles.realmbarber.clip": "Clippers buzz",
+  "barber.wallet": "Wallet (€)",
+  "barber.emeralds": "Emeralds",
+  "barber.switch_currency": "Switch payment method",
+  "barber.asking_wallet": "Price in euros (e.g. 12.50)",
+  "barber.wallet_price_invalid": "Enter a euro price with up to two decimal places.",
+  "barber.one_emerald": "%s emerald",
+  "barber.emerald_count": "%s emeralds"
 }

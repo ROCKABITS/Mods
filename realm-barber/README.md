@@ -1,8 +1,8 @@
-# Realm Barber 0.1.0
+# Realm Barber 0.1.1
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.1.0-neoforge-1.21.1.jar) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.1.1-neoforge-1.21.1.jar) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte numa cabeça de treino, com o pente e a tesoura nas mãos do jogador](../media/realm-barber/0.1.0/corte.jpg)
 
@@ -37,9 +37,14 @@ O pincel usa as cores dos corantes disponíveis no inventário. O modo de molde 
 
 ## Atender outro jogador
 
-O cliente senta-se na cadeira com o botão direito. O barbeiro clica no cliente ou na cadeira ocupada, indica um preço entre **0 e 64 esmeraldas** e envia a proposta. O cliente escreve o pedido e aceita a visita.
+O cliente senta-se na cadeira com o botão direito. O barbeiro clica no cliente ou na cadeira ocupada para propor um preço.
 
-O cliente vê o progresso ao vivo e pode rodar a sua vista. Ao terminar, pode segurar **Espaço** para comparar com o original. Se aprovar, o servidor transfere as esmeraldas do inventário para o barbeiro e guarda o novo penteado. Recusar, sair da cadeira ou desligar antes da aprovação cancela a visita. As alterações aceites ficam visíveis aos restantes jogadores. O **espelho de mão** permite voltar a ver o resultado. Um capacete cobre o cabelo enquanto estiver equipado.
+- **Carteira (€)** é a opção inicial quando o Realm Origins está instalado. Escreve o valor em euros, por exemplo **12,50**. Para cobrar pela carteira, os dois jogadores precisam de ter personagem criada.
+- **Esmeraldas** permite cobrar entre 0 e 64 esmeraldas. Para mudar de moeda, clica no botão ao lado do preço. Quando jogas só com o Realm Barber, introduz diretamente o número de esmeraldas.
+
+O cliente vê a moeda e o preço no convite, escreve o pedido e aceita a visita.
+
+O cliente vê o progresso ao vivo e pode rodar a sua vista. Ao terminar, pode segurar **Espaço** para comparar com o original. Se aprovar, o servidor transfere o valor combinado para o barbeiro e guarda o novo penteado. Se faltar saldo, o cliente pode tentar novamente ou cancelar. As moedas e notas físicas do Realm Origins podem ser depositadas na carteira antes do corte. Recusar, sair da cadeira ou desligar antes da aprovação cancela a visita. As alterações aceites ficam visíveis aos restantes jogadores. O **espelho de mão** permite voltar a ver o resultado. Um capacete cobre o cabelo enquanto estiver equipado.
 
 O cabelo do mod é uma camada 3D sobre a skin. Ao rapar uma zona, ficam visíveis os pixels originais da skin nessa zona.
 

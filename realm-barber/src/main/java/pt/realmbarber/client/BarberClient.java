@@ -43,7 +43,7 @@ public final class BarberClient {
             s.update(data);
             return;
         }
-        if (!Set.of("close", "sync", "funds").contains(mode)) mc.setScreen(new BarberScreen(data));
+        if (!Set.of("close", "sync", "payment_error").contains(mode)) mc.setScreen(new BarberScreen(data));
     }
 
     @SubscribeEvent

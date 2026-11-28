@@ -25,7 +25,9 @@ public final class BarberScreen extends Screen {
     private String mode, other = "", request = "";
     private Hair hair, original;
     private boolean hasHair, existing, guide, help, before, orbit, combing, dragging;
-    private int price, tool, guard, colour = 1, lifted = -1, turn;
+    private HaircutPrice price;
+    private boolean walletAvailable, useWallet;
+    private int tool, guard, colour = 1, lifted = -1, turn;
     private double lift, startY, lastX, lastY;
 
     private record Clipping(double x, double y, double drift, int colour, long time) {}
@@ -80,7 +82,10 @@ public final class BarberScreen extends Screen {
         original = Hair.load(d.getCompound("Original"));
         existing = d.getBoolean("Existing");
         other = d.getString("Other");
-        price = d.getInt("Price");
+        walletAvailable = d.getBoolean("WalletAvailable");
+        useWallet = d.getBoolean("Wallet");
+        price = new HaircutPrice(useWallet, d.getLong("Price"));
+        note = null;
         request = d.getString("Request");
     }
 
@@ -90,8 +95,8 @@ public final class BarberScreen extends Screen {
             hair = Hair.load(d.getCompound("Hair"));
             return;
         }
-        if (change.equals("funds")) {
-            error = tr("funds");
+        if (change.equals("payment_error")) {
+            error = Component.translatable(d.getString("Error"));
             return;
         }
         assign(d);
@@ -133,23 +138,41 @@ public final class BarberScreen extends Screen {
 
     @Override
     protected void init() {
+        String previousInput = note == null ? null : note.getValue();
         note = null;
         int w = Math.min(102, width / 3);
         if (mode.equals("quote") || mode.equals("invite")) {
             int y = height - 49;
-            note =
-                    new EditBox(
-                            font,
-                            width / 2 - 90,
-                            y,
-                            180,
-                            18,
-                            tr(mode.equals("quote") ? "asking" : "brief"));
-            note.setMaxLength(mode.equals("quote") ? 2 : 96);
-            if (mode.equals("quote")) {
-                note.setFilter(s -> s.matches("[0-9]{0,2}"));
-                note.setValue(Integer.toString(price));
-            } else note.setHint(tr("brief_hint"));
+            boolean quote = mode.equals("quote");
+            boolean chooseCurrency = quote && walletAvailable;
+            int x = width / 2 - 90;
+            note = new EditBox(font, x, y, chooseCurrency ? 75 : 180, 18, quoteLabel());
+            note.setMaxLength(quote ? 19 : 96);
+            if (quote) {
+                note.setFilter(
+                        value ->
+                                useWallet
+                                        ? value.matches("[0-9]{0,16}([.,][0-9]{0,2})?")
+                                        : value.matches("[0-9]{0,2}"));
+                note.setValue(previousInput == null ? "0" : previousInput);
+                if (chooseCurrency) {
+                    addRenderableWidget(
+                            Button.builder(
+                                            tr(useWallet ? "wallet" : "emeralds"),
+                                            button -> {
+                                                useWallet = !useWallet;
+                                                note.setValue("0");
+                                                error = Component.empty();
+                                                rebuildWidgets();
+                                            })
+                                    .bounds(x + 79, y, 101, 18)
+                                    .tooltip(Tooltip.create(tr("switch_currency")))
+                                    .build());
+                }
+            } else {
+                note.setHint(tr("brief_hint"));
+                if (previousInput != null) note.setValue(previousInput);
+            }
             addRenderableWidget(note);
             setInitialFocus(note);
         }
@@ -177,15 +200,22 @@ public final class BarberScreen extends Screen {
                     Button.builder(tr("undo"), b -> send("undo", 0)).bounds(6, 7, 55, 16).build());
     }
 
+    private Component quoteLabel() {
+        if (!mode.equals("quote")) return tr("brief");
+        return tr(useWallet ? "asking_wallet" : "asking");
+    }
+
     private void primary() {
         switch (mode) {
             case "quote" -> {
-                int n = note.getValue().isEmpty() ? 0 : Integer.parseInt(note.getValue());
-                if (n > 64) {
-                    error = tr("price_limit");
+                String input = note.getValue();
+                try {
+                    HaircutPrice.parse(useWallet, input);
+                } catch (IllegalArgumentException invalid) {
+                    error = tr(useWallet ? "wallet_price_invalid" : "price_limit");
                     return;
                 }
-                send("quote", n);
+                BarberNet.send(token, "quote", useWallet ? 1 : 0, new int[0], input);
             }
             case "invite" -> BarberNet.send(token, "accept", 0, new int[0], note.getValue());
             case "work" -> send("finish", 0);
@@ -344,10 +374,10 @@ public final class BarberScreen extends Screen {
                 switch (mode) {
                     case "work" -> tr(subject == null ? "practice" : "working", other);
                     case "quote" -> tr("quote", other);
-                    case "invite" -> tr("invite", other, price);
+                    case "invite" -> tr("invite", other, price.display());
                     case "watch" -> tr("watch", other);
                     case "wait" -> tr("wait", other);
-                    case "review" -> tr("review", price);
+                    case "review" -> tr("review", price.display());
                     default -> tr("mirror");
                 };
         g.drawCenteredString(font, top, width / 2, 9, 0xffefe6d4);
@@ -388,13 +418,8 @@ public final class BarberScreen extends Screen {
                         font, font.plainSubstrByWidth(hint, width - 16), width / 2, 28, 0xfff0e7d6);
             }
         } else if (booking()) {
-            g.drawCenteredString(
-                    font,
-                    tr(mode.equals("quote") ? "asking" : "brief"),
-                    width / 2,
-                    height - 64,
-                    0xffece5cd);
-        } else if (mode.equals("review") || mode.equals("watch"))
+            g.drawCenteredString(font, quoteLabel(), width / 2, height - 64, 0xffece5cd);
+        } else if ((mode.equals("review") || mode.equals("watch")) && error.getString().isEmpty())
             g.drawCenteredString(font, tr("compare"), width / 2, 28, 0xffffffff);
         if (help && work()) {
             int w = Math.min(255, width - 12), y = 32;

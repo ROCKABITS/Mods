@@ -8,6 +8,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -34,13 +35,16 @@ public final class Services {
         final Hair original;
         Hair draft;
         Phase phase;
-        int price;
+        final boolean walletAvailable;
+        HaircutPrice price;
         long touched, strokeTick = -1;
         int edits;
         boolean newGesture = true, watchDirty = false, actorDirty = false;
         String request = "";
 
         Visit(ServerPlayer b, ServerPlayer c, StationData st) {
+            walletAvailable = c != null && ModList.get().isLoaded("cronicasrp");
+            price = new HaircutPrice(walletAvailable, 0);
             barber = b.getUUID();
             client = c == null ? null : c.getUUID();
             level = b.serverLevel();
@@ -109,7 +113,9 @@ public final class Services {
     private static void show(Visit v, ServerPlayer p, String mode) {
         if (p == null) return;
         var t = view(mode, v.id, v.client, v.draft);
-        t.putInt("Price", v.price);
+        t.putLong("Price", v.price.amount());
+        t.putBoolean("Wallet", v.price.wallet());
+        t.putBoolean("WalletAvailable", v.walletAvailable);
         t.putString("Request", v.request);
         t.put("Original", v.original.save());
         t.putBoolean(
@@ -196,11 +202,24 @@ public final class Services {
             } else if (a.action().equals("approve") && v.phase == Phase.REVIEW) settle(v, p);
             return;
         }
-        if (a.action().equals("quote")
-                && v.phase == Phase.QUOTE
-                && a.value() >= 0
-                && a.value() <= 64) {
-            v.price = a.value();
+        if (a.action().equals("quote") && v.phase == Phase.QUOTE) {
+            boolean wallet = a.value() == 1;
+            if (a.value() != 0 && !wallet || wallet && !v.walletAvailable) return;
+            HaircutPrice offer;
+            try {
+                offer = HaircutPrice.parse(wallet, a.note());
+            } catch (IllegalArgumentException invalid) {
+                paymentError(v, p, wallet ? "barber.wallet_price_invalid" : "barber.price_limit");
+                return;
+            }
+            if (wallet
+                    && offer.amount() > 0
+                    && (!OriginsWallet.hasAccount(p)
+                            || !OriginsWallet.hasAccount(v.player(v.client)))) {
+                paymentError(v, p, "error.cronicasrp.both_characters");
+                return;
+            }
+            v.price = offer;
             v.phase = Phase.INVITE;
             v.touched = v.level.getGameTime();
             show(v, p, "wait");
@@ -287,18 +306,44 @@ public final class Services {
     private static void settle(Visit v, ServerPlayer client) {
         ServerPlayer b = v.player(v.barber);
         if (b == null) return;
+        if (v.price.amount() > 0) {
+            String error =
+                    v.price.wallet()
+                            ? OriginsWallet.pay(client, b, v.price.amount())
+                            : payEmeralds(client, b, Math.toIntExact(v.price.amount()));
+            if (!error.isEmpty()) {
+                paymentError(v, client, error);
+                return;
+            }
+        }
+        var book = StyleBook.get(client.server);
+        book.styles.put(client.getUUID(), v.draft.copy());
+        book.setDirty();
+        end(v, "saved");
+        publish(client);
+        if (v.price.wallet() && v.price.amount() > 0) {
+            OriginsWallet.sync(client);
+            OriginsWallet.sync(b);
+        }
+    }
+
+    private static void paymentError(Visit v, ServerPlayer player, String reason) {
+        var notice = view("payment_error", v.id, null, null);
+        notice.putString("Error", reason);
+        BarberNet.send(player, notice);
+    }
+
+    private static String payEmeralds(ServerPlayer client, ServerPlayer barber, int price) {
         var inventory = client.getInventory();
         int funds =
                 inventory.items.stream()
                         .filter(s -> s.is(Items.EMERALD))
                         .mapToInt(ItemStack::getCount)
                         .sum();
-        if (funds < v.price) {
-            feedback(client, "funds");
-            show(v, client, "funds");
-            return;
+        if (funds < price) {
+            return "barber.funds";
         }
-        int due = v.price;
+        int due = price;
         for (var stack : inventory.items) {
             if (due == 0) break;
             if (stack.is(Items.EMERALD)) {
@@ -307,17 +352,11 @@ public final class Services {
                 due -= n;
             }
         }
-        if (v.price > 0) {
-            inventory.setChanged();
-            var pay = new ItemStack(Items.EMERALD, v.price);
-            b.addItem(pay);
-            if (!pay.isEmpty()) b.drop(pay, false);
-        }
-        var book = StyleBook.get(client.server);
-        book.styles.put(client.getUUID(), v.draft.copy());
-        book.setDirty();
-        publish(client);
-        end(v, "saved");
+        inventory.setChanged();
+        var pay = new ItemStack(Items.EMERALD, price);
+        barber.addItem(pay);
+        if (!pay.isEmpty()) barber.drop(pay, false);
+        return "";
     }
 
     private static void end(Visit v, String why) {
