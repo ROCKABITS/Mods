@@ -46,9 +46,8 @@ public final class BarberClient {
             return;
         }
         if (mode.equals("work")) {
-            if (mc.screen instanceof BarberScreen || mc.screen instanceof PracticeModels)
-                mc.setScreen(null);
             WorldCut.active = new WorldCut(data);
+            mc.setScreen(new CutScreen(WorldCut.active));
             return;
         }
         var edit = WorldCut.active;
@@ -58,6 +57,7 @@ public final class BarberClient {
                 return;
             }
             WorldCut.active = null;
+            if (mc.screen instanceof CutScreen) mc.setScreen(null);
             if (mode.equals("close")) return;
         }
         if (mc.screen instanceof BarberScreen s && s.token.equals(data.getUUID("Session"))) {
@@ -76,12 +76,14 @@ public final class BarberClient {
     public static void vanillaHand(RenderHandEvent e) {
         if (WorldCut.active != null && Minecraft.getInstance().screen == null)
             Hands.draw(e, WorldCut.active);
-        else if (Minecraft.getInstance().screen instanceof BarberScreen) e.setCanceled(true);
+        else if (Minecraft.getInstance().screen instanceof BarberScreen
+                || Minecraft.getInstance().screen instanceof CutScreen) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void vanillaHud(RenderGuiEvent.Pre e) {
-        if (Minecraft.getInstance().screen instanceof BarberScreen) e.setCanceled(true);
+        if (Minecraft.getInstance().screen instanceof BarberScreen
+                || Minecraft.getInstance().screen instanceof CutScreen) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -153,8 +155,20 @@ public final class BarberClient {
             getParentModel().head.translateAndRotate(p);
             p.translate(0, -.25, 0);
             p.scale(1 / 16f, 1 / 16f, -1 / 16f);
-            if (cutting) visit.capture(p);
-            Mesh.hair(p, buf, h, cutting ? visit.lifted : -1, 0, light);
+            var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+            var fall =
+                    Minecraft.getInstance().screen
+                                    instanceof
+                                    net.minecraft.client.gui.screens.inventory.InventoryScreen
+                            ? HairSurface.Fall.STANDING
+                            : HairSurface.Fall.atWorldFloor(
+                                    p,
+                                    camera.getPosition().y,
+                                    player.getPosition(partial).y
+                                            + player.getBoundingBox().minY
+                                            - player.getY());
+            if (cutting) visit.capture(p, fall);
+            (cutting ? visit.surface() : HairSurface.of(h, -1)).render(p, buf, light, fall);
             p.popPose();
         }
     }
@@ -190,14 +204,10 @@ public final class BarberClient {
                     visit != null
                             && visit.subject == null
                             && visit.station.equals(station.getBlockPos());
-            if (cutting) visit.capture(p);
-            Mesh.hair(
-                    p,
-                    buf,
-                    cutting ? visit.hair : station.hair,
-                    cutting ? visit.lifted : -1,
-                    0,
-                    light);
+            var fall = new HairSurface.Fall(new net.minecraft.world.phys.Vec3(0, 1, 0), .77 * 16);
+            if (cutting) visit.capture(p, fall);
+            (cutting ? visit.surface() : HairSurface.of(station.hair, -1))
+                    .render(p, buf, light, fall);
             p.popPose();
         }
     }

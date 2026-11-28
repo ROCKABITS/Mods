@@ -180,7 +180,9 @@ public final class BarberScreen extends Screen {
     private void camera() {
         camera.cx = width * .5;
         camera.cy = height * .47;
-        camera.scale = Math.max(5, Math.min(width / 19.0, (height - 72) / 13.0));
+        double bottom = Math.max(6, HairSurface.of(before ? original : hair, -1).lowestTip);
+        camera.scale = Math.max(1, Math.min(width / 19.0, (height - 72) / (bottom + 7)));
+        camera.cy -= (bottom - 6) * camera.scale * .5;
     }
 
     @Override

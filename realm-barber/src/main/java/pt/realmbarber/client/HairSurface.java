@@ -17,13 +17,15 @@ final class HairSurface {
         new Vec3(1, 0, 0),
         new Vec3(0, 0, -1),
         new Vec3(-1, 0, 0),
-        new Vec3(0, -1, 0)
+        new Vec3(0, -1, 0),
+        new Vec3(0, 1, 0)
     };
     private static final Vec3[] RIGHT = {
         new Vec3(1, 0, 0),
         new Vec3(0, 0, -1),
         new Vec3(-1, 0, 0),
         new Vec3(0, 0, 1),
+        new Vec3(1, 0, 0),
         new Vec3(1, 0, 0)
     };
     private static final Vec3 DOWN = new Vec3(0, 1, 0);
@@ -33,45 +35,59 @@ final class HairSurface {
     private static final List<List<Integer>> touching = new ArrayList<>();
     private final Vec3[][] shell = new Vec3[Hair.COUNT][];
     private final List<Quad> quads = new ArrayList<>();
-    private int revision = -1, texture = -1, lifted = -2;
+    private final List<Lock> longLocks = new ArrayList<>();
+    private final List<Panel> panels = new ArrayList<>();
+    private Fall lastFall;
+    double lowestTip = 4;
+    private int revision = -1, texture = -1, lifted = -2, liftRadius;
 
     static Vec3 scalp(int face, double x, double y) {
-        return NORMAL[face]
-                .scale(4)
-                .add(RIGHT[face].scale(x - 4))
-                .add((face == Hair.TOP ? NORMAL[0] : DOWN).scale(y - 4));
+        Vec3 down =
+                switch (face) {
+                    case Hair.TOP -> NORMAL[Hair.FRONT];
+                    case Hair.BOTTOM -> NORMAL[Hair.BACK];
+                    default -> DOWN;
+                };
+        return NORMAL[face].scale(4).add(RIGHT[face].scale(x - 4)).add(down.scale(y - 4));
     }
 
     static {
         Map<Vec3, Integer> indexes = new HashMap<>();
-        for (int i = 0; i < Hair.COUNT; i++)
-            if (Hair.active(i)) {
-                for (int j = 0; j < 4; j++) {
-                    Vec3 p =
-                            scalp(
-                                    Hair.face(i),
-                                    Hair.col(i) + (j == 1 || j == 2 ? 1 : 0),
-                                    Hair.row(i) + (j >= 2 ? 1 : 0));
-                    // Normalize signed zero before hashing vertices from opposite faces.
-                    p = new Vec3(p.x + 0., p.y + 0., p.z + 0.);
-                    Integer ix = indexes.get(p);
-                    if (ix == null) {
-                        ix = roots.size();
-                        indexes.put(p, ix);
-                        roots.add(p);
-                        touching.add(new ArrayList<>(4));
-                    }
-                    touching.get(ix).add(i);
-                    corner[i][j] = ix;
+        for (int i = 0; i < corner.length; i++) {
+            for (int j = 0; j < 4; j++) {
+                Vec3 p =
+                        scalp(
+                                Hair.face(i),
+                                Hair.col(i) + (j == 1 || j == 2 ? 1 : 0),
+                                Hair.row(i) + (j >= 2 ? 1 : 0));
+                // Normalize signed zero before hashing vertices from opposite faces.
+                p = new Vec3(p.x + 0., p.y + 0., p.z + 0.);
+                Integer ix = indexes.get(p);
+                if (ix == null) {
+                    ix = roots.size();
+                    indexes.put(p, ix);
+                    roots.add(p);
+                    touching.add(new ArrayList<>(4));
                 }
+                touching.get(ix).add(i);
+                corner[i][j] = ix;
             }
+        }
     }
 
     static HairSurface of(Hair hair, int lifted) {
+        return of(hair, lifted, 0);
+    }
+
+    static HairSurface of(Hair hair, int lifted, int radius) {
         HairSurface mesh = cache.computeIfAbsent(hair, k -> new HairSurface());
         if (mesh.revision != hair.revision()
                 || mesh.texture != hair.texture
-                || mesh.lifted != lifted) mesh.build(hair, lifted);
+                || mesh.lifted != lifted
+                || mesh.liftRadius != radius) {
+            mesh.liftRadius = radius;
+            mesh.build(hair, lifted);
+        }
         return mesh;
     }
 
@@ -80,16 +96,28 @@ final class HairSurface {
         texture = h.texture;
         lifted = raised;
         quads.clear();
+        longLocks.clear();
+        panels.clear();
+        lastFall = null;
+        lowestTip = 4;
         Vec3[] points = new Vec3[roots.size()];
         for (int k = 0; k < points.length; k++) {
             Vec3 p = roots.get(k);
             double lengths = 0;
             int count = 0;
-            boolean lift = false;
+            boolean lift = false, facialHair = false;
             for (int i : touching.get(k)) {
-                lengths += h.length(i);
+                if (!Hair.hasDefaultHair(i)) {
+                    if (h.length(i) == 0) continue;
+                    facialHair = true;
+                }
+                lengths += Math.min(h.length(i), Hair.CROP);
                 count++;
-                if (i == raised) lift = true;
+                if (Hair.within(raised, i, liftRadius)) lift = true;
+            }
+            if (count == 0) {
+                points[k] = p;
+                continue;
             }
             double length = lengths / count;
             Vec3 round =
@@ -108,90 +136,173 @@ final class HairSurface {
                             * crown
                             * (.26 * Math.cos((p.x + 1.2) * .49) + .15 * p.z / 4. - .31 * part);
             double sweep = length / 7. * crown;
+            // Keep newly grown stubble visible above opaque pixels of the skin's outer layer.
+            Vec3 surface = facialHair ? p.scale(1.1325) : p;
             points[k] =
-                    p.add(round.scale(volume + (lift ? .95 : 0))).add(-.65 * sweep, 0, .32 * sweep);
+                    surface.add(round.scale(volume + (lift ? .95 : 0)))
+                            .add(-.65 * sweep, 0, .32 * sweep);
         }
-        for (int i = 0; i < Hair.COUNT; i++)
-            if (Hair.active(i)) {
-                int f = Hair.face(i), x = Hair.col(i), y = Hair.row(i), len = h.length(i);
-                Vec3[] q = shell[i] = new Vec3[4];
-                for (int j = 0; j < 4; j++) {
-                    int k = corner[i][j];
-                    q[j] = len > 0 ? points[k] : roots.get(k).add(NORMAL[f].scale(.025));
-                }
-                if (len == 0) continue;
-                int body = h.colour(i), tip = h.tipColour(i);
-                // A single continuous textured sheet remains underneath the swept locks.
-                int mask = h.lines(i);
-                if (mask == 0) addPatch(q, 0, 0, 1, 1, body, tip, x, y);
-                else
-                    for (int sy = 0; sy < 4; sy++)
-                        for (int sx = 0; sx < 4; sx++) {
-                            double u = sx * .25, v = sy * .25;
-                            if ((mask & (1 << (sy * 4 + sx))) == 0)
-                                addPatch(q, u, v, u + .25, v + .25, body, tip, x, y);
-                            else {
-                                // Stubble lies close to the skin, with the original outline open
-                                // above it.
-                                Vec3[] shortHair = new Vec3[4];
-                                for (int k = 0; k < 4; k++)
-                                    shortHair[k] =
-                                            roots.get(corner[i][k]).add(NORMAL[f].scale(.04));
-                                addPatch(
-                                        shortHair,
-                                        u,
-                                        v,
-                                        u + .25,
-                                        v + .25,
-                                        Mesh.shade(body, .76),
-                                        body,
-                                        x,
-                                        y);
-                            }
-                        }
-                for (int edge = 0; edge < 4; edge++) {
-                    int a = corner[i][edge], b = corner[i][(edge + 1) % 4];
-                    boolean border = true;
-                    for (int adjacent : touching.get(a))
-                        if (adjacent != i
-                                && h.length(adjacent) > 0
-                                && touching.get(b).contains(adjacent)) {
-                            border = false;
-                            break;
-                        }
-                    if (border)
-                        quad(
-                                q[edge],
-                                q[(edge + 1) % 4],
-                                roots.get(b),
-                                roots.get(a),
-                                body,
-                                tip,
-                                0,
-                                0,
-                                1,
-                                1);
-                }
-                if (len < 3 || mask != 0) continue;
-                // Tapered locks sweep in the parting direction, turning down at the hairline.
-                double noise = ((i * 47) % 23) / 22., phase = (x + .6 * y) * .8;
-                double bend =
-                        switch (texture) {
-                            case 1 -> .17 * Math.sin(phase * 2);
-                            case 2 -> .19 * Math.sin(phase);
-                            default -> -.05;
-                        };
-                for (int n = 0; n < 2; n++) {
-                    double u = .32 + n * .42, v = .29 + noise * .09;
-                    Vec3 a = at(q, u - .19, v), b = at(q, u + .18, v);
-                    Vec3 normal = NORMAL[f],
-                            t = at(q, u + bend, v + .48).add(normal.scale(.058 + noise * .047));
-                    Vec3 end = at(q, u - .13 + bend, .90 + noise * .09).add(normal.scale(.024));
-                    Vec3 left = t.add(RIGHT[f].scale(-.12)), right = t.add(RIGHT[f].scale(.12));
-                    quad(a, b, right, left, body, tip, 0, 0, 1, .65);
-                    quad(left, right, end, end, tip, tip, 0, .65, 1, 1);
-                }
+        for (int i = 0; i < Hair.COUNT; i++) {
+            int f = Hair.face(i), x = Hair.col(i), y = Hair.row(i), len = h.length(i);
+            Vec3[] q = shell[i] = new Vec3[4];
+            for (int j = 0; j < 4; j++) {
+                int k = corner[i][j];
+                q[j] = len > 0 ? points[k] : roots.get(k).add(NORMAL[f].scale(.025));
             }
+            if (len == 0) continue;
+            int body = h.colour(i), tip = h.tipColour(i);
+            // A single continuous textured sheet remains underneath the swept locks.
+            int mask = h.lines(i);
+            if (mask == 0) addPatch(q, 0, 0, 1, 1, body, tip, x, y);
+            else
+                for (int sy = 0; sy < 4; sy++)
+                    for (int sx = 0; sx < 4; sx++) {
+                        double u = sx * .25, v = sy * .25;
+                        if ((mask & (1 << (sy * 4 + sx))) == 0)
+                            addPatch(q, u, v, u + .25, v + .25, body, tip, x, y);
+                        else {
+                            // Stubble lies close to the skin, with the original outline open
+                            // above it.
+                            Vec3[] shortHair = new Vec3[4];
+                            for (int k = 0; k < 4; k++)
+                                shortHair[k] = roots.get(corner[i][k]).add(NORMAL[f].scale(.04));
+                            addPatch(
+                                    shortHair,
+                                    u,
+                                    v,
+                                    u + .25,
+                                    v + .25,
+                                    Mesh.shade(body, .76),
+                                    body,
+                                    x,
+                                    y);
+                        }
+                    }
+            for (int edge = 0; edge < 4; edge++) {
+                int a = corner[i][edge], b = corner[i][(edge + 1) % 4];
+                boolean border = true;
+                for (int adjacent : touching.get(a))
+                    if (adjacent != i
+                            && h.length(adjacent) > 0
+                            && touching.get(b).contains(adjacent)) {
+                        border = false;
+                        break;
+                    }
+                if (border)
+                    quad(
+                            q[edge],
+                            q[(edge + 1) % 4],
+                            roots.get(b),
+                            roots.get(a),
+                            body,
+                            tip,
+                            0,
+                            0,
+                            1,
+                            1);
+            }
+            if (len > Hair.CROP && mask != 0xffff) {
+                double reach = (len - Hair.CROP) / (double) (Hair.MAX - Hair.CROP);
+                Vec3 start = at(q, .5, .55);
+                // Crown locks part around the head; a beard falls in front of the chest.
+                Vec3 outward =
+                        switch (f) {
+                            case Hair.TOP -> x < 4 ? NORMAL[Hair.LEFT] : NORMAL[Hair.RIGHT];
+                            case Hair.BOTTOM -> NORMAL[Hair.FRONT];
+                            default -> NORMAL[f];
+                        };
+                Vec3 across = DOWN.cross(outward).normalize();
+                double distance = Math.max(.12, 5.35 - start.dot(outward));
+                Vec3 rim = start.add(outward.scale(distance * Math.min(1, 6 * reach)));
+                // Carry side locks outside the shoulder, where they remain visible on a worn style.
+                if (Math.abs(outward.x) > .5 && Math.abs(rim.z) < 3.2)
+                    rim =
+                            rim.add(
+                                    0,
+                                    0,
+                                    (Math.copySign(3.2, rim.z) - rim.z) * Math.min(1, 6 * reach));
+                longLocks.add(new Lock(i, start, rim, across, reach, body, tip));
+                lowestTip = Math.max(lowestTip, Fall.STANDING.drop(rim, reach).y);
+            }
+            if (len < 3 || mask != 0) continue;
+            // Tapered locks sweep in the parting direction, turning down at the hairline.
+            double noise = ((i * 47) % 23) / 22., phase = (x + .6 * y) * .8;
+            double bend =
+                    switch (texture) {
+                        case 1 -> .17 * Math.sin(phase * 2);
+                        case 2 -> .19 * Math.sin(phase);
+                        default -> -.05;
+                    };
+            for (int n = 0; n < 2; n++) {
+                double u = .32 + n * .42, v = .29 + noise * .09;
+                Vec3 a = at(q, u - .19, v), b = at(q, u + .18, v);
+                Vec3 normal = NORMAL[f],
+                        t = at(q, u + bend, v + .48).add(normal.scale(.058 + noise * .047));
+                Vec3 end = at(q, u - .13 + bend, .90 + noise * .09).add(normal.scale(.024));
+                Vec3 left = t.add(RIGHT[f].scale(-.12)), right = t.add(RIGHT[f].scale(.12));
+                quad(a, b, right, left, body, tip, 0, 0, 1, .65);
+                quad(left, right, end, end, tip, tip, 0, .65, 1, 1);
+            }
+        }
+    }
+
+    /** Local plane of the feet. In the world its normal includes the head's pitch and roll. */
+    record Fall(Vec3 down, double floor) {
+        static final Fall STANDING = new Fall(DOWN, 28);
+
+        static Fall atWorldFloor(PoseStack pose, double cameraY, double feetY) {
+            var matrix = pose.last().pose();
+            var worldY = new Vec3(matrix.m01(), matrix.m11(), matrix.m21());
+            double scale = worldY.length();
+            if (scale < 1e-7) return STANDING;
+            return new Fall(worldY.scale(-1 / scale), (cameraY + matrix.m31() - feetY) / scale);
+        }
+
+        Vec3 drop(Vec3 anchor, double fraction) {
+            return anchor.add(down.scale((floor - anchor.dot(down)) * fraction));
+        }
+    }
+
+    private record Lock(
+            int cell, Vec3 start, Vec3 rim, Vec3 across, double reach, int body, int tip) {}
+
+    private record Panel(int cell, Vec3[] corners, Quad quad) {}
+
+    private void drape(Fall fall) {
+        if (longLocks.isEmpty() || fall.equals(lastFall)) return;
+        panels.clear();
+        lastFall = fall;
+        for (var lock : longLocks) {
+            Vec3 width = lock.across.scale(.51);
+            Vec3 left = lock.start.subtract(width), right = lock.start.add(width);
+            Vec3 edgeL = lock.rim.subtract(width), edgeR = lock.rim.add(width);
+            addPanel(lock, left, right, edgeR, edgeL, 0, .15);
+            // Project both edges separately; even a tilted head finishes at the feet.
+            Vec3 tipL = fall.drop(lock.rim.subtract(width.scale(.50)), lock.reach);
+            Vec3 tipR = fall.drop(lock.rim.add(width.scale(.50)), lock.reach);
+            Vec3 midL = edgeL.lerp(tipL, .55), midR = edgeR.lerp(tipR, .55);
+            addPanel(lock, edgeL, edgeR, midR, midL, .15, .65);
+            addPanel(lock, midL, midR, tipR, tipL, .65, 1);
+        }
+    }
+
+    private void addPanel(Lock lock, Vec3 a, Vec3 b, Vec3 c, Vec3 d, double v, double end) {
+        Vec3 n = b.subtract(a).cross(c.subtract(a));
+        if (n.lengthSqr() < 1e-10) return;
+        var q =
+                new Quad(
+                        a,
+                        b,
+                        c,
+                        d,
+                        n.normalize(),
+                        lock.body,
+                        end == 1 ? lock.tip : lock.body,
+                        0,
+                        (float) v,
+                        1,
+                        (float) end);
+        panels.add(new Panel(lock.cell, new Vec3[] {a, b, c, d}, q));
     }
 
     private static Vec3 at(Vec3[] q, double u, double v) {
@@ -201,8 +312,16 @@ final class HairSurface {
     private void addPatch(
             Vec3[] q, double u, double v, double U, double V, int body, int tip, int x, int y) {
         quad(
-                at(q, u, v), at(q, U, v), at(q, U, V), at(q, u, V), body, tip, (x + u) / 8.,
-                (y + v) / 8., (x + U) / 8., (y + V) / 8.);
+                at(q, u, v),
+                at(q, U, v),
+                at(q, U, V),
+                at(q, u, V),
+                body,
+                tip,
+                (x + u) / 8.,
+                (y + v) / 8.,
+                (x + U) / 8.,
+                (y + V) / 8.);
     }
 
     private record Quad(
@@ -234,7 +353,8 @@ final class HairSurface {
         quads.add(new Quad(a, b, c, d, n, root, tip, (float) u, (float) v, (float) U, (float) V));
     }
 
-    void render(PoseStack p, MultiBufferSource out, int light) {
+    void render(PoseStack p, MultiBufferSource out, int light, Fall fall) {
+        drape(fall);
         var b =
                 Mesh.buffer(
                         out,
@@ -244,12 +364,15 @@ final class HairSurface {
                             default -> Mesh.FIBRE;
                         });
         var pose = p.last();
-        for (Quad q : quads) {
-            vertex(pose, b, q.a, q.normal, q.u, q.v, q.root, light);
-            vertex(pose, b, q.b, q.normal, q.U, q.v, q.root, light);
-            vertex(pose, b, q.c, q.normal, q.U, q.V, q.tip, light);
-            vertex(pose, b, q.d, q.normal, q.u, q.V, q.tip, light);
-        }
+        for (Quad q : quads) draw(pose, b, q, light);
+        for (Panel panel : panels) draw(pose, b, panel.quad, light);
+    }
+
+    private static void draw(PoseStack.Pose pose, VertexConsumer b, Quad q, int light) {
+        vertex(pose, b, q.a, q.normal, q.u, q.v, q.root, light);
+        vertex(pose, b, q.b, q.normal, q.U, q.v, q.root, light);
+        vertex(pose, b, q.c, q.normal, q.U, q.V, q.tip, light);
+        vertex(pose, b, q.d, q.normal, q.u, q.V, q.tip, light);
     }
 
     private static void vertex(
@@ -272,6 +395,11 @@ final class HairSurface {
     record Hit(int cell, int fine, double distance, Vec3 point) {}
 
     Hit pick(Vec3 eye, Vec3 dir) {
+        return pick(eye, dir, Fall.STANDING);
+    }
+
+    Hit pick(Vec3 eye, Vec3 dir, Fall fall) {
+        drape(fall);
         double nearest = Double.POSITIVE_INFINITY;
         var skin =
                 new net.minecraft.world.phys.AABB(-4, -4, -4, 4, 4, 4)
@@ -281,29 +409,41 @@ final class HairSurface {
         for (int i = 0; i < Hair.COUNT; i++)
             if (shell[i] != null) {
                 if (NORMAL[Hair.face(i)].dot(eye.subtract(shell[i][0])) < -1) continue;
-                Vec3[] q = shell[i];
-                for (int j = 0; j < 2; j++) {
-                    Vec3 a = q[0],
-                            ab = q[1 + j].subtract(a),
-                            ac = q[2 + j].subtract(a),
-                            p = dir.cross(ac);
-                    double det = ab.dot(p);
-                    if (Math.abs(det) < 1e-8) continue;
-                    Vec3 delta = eye.subtract(a);
-                    double u = delta.dot(p) / det;
-                    if (u < 0 || u > 1) continue;
-                    Vec3 cross = delta.cross(ab);
-                    double v = dir.dot(cross) / det;
-                    if (v < 0 || u + v > 1) continue;
-                    double t = ac.dot(cross) / det;
-                    if (t < 0 || t >= nearest) continue;
-                    nearest = t;
-                    int x = Hair.col(i) * 4 + Math.clamp((int) (4 * (j == 0 ? u + v : u)), 0, 3);
-                    int y = Hair.row(i) * 4 + Math.clamp((int) (4 * (j == 0 ? v : u + v)), 0, 3);
-                    result =
-                            new Hit(i, Hair.detailId(Hair.face(i), x, y), t, eye.add(dir.scale(t)));
+                var h = intersect(i, shell[i], eye, dir, nearest);
+                if (h != null) {
+                    result = h;
+                    nearest = h.distance;
                 }
             }
+        for (var panel : panels) {
+            var h = intersect(panel.cell, panel.corners, eye, dir, nearest);
+            if (h != null) {
+                result = h;
+                nearest = h.distance;
+            }
+        }
+        return result;
+    }
+
+    private static Hit intersect(int i, Vec3[] q, Vec3 eye, Vec3 dir, double nearest) {
+        Hit result = null;
+        for (int j = 0; j < 2; j++) {
+            Vec3 a = q[0], ab = q[1 + j].subtract(a), ac = q[2 + j].subtract(a), p = dir.cross(ac);
+            double det = ab.dot(p);
+            if (Math.abs(det) < 1e-8) continue;
+            Vec3 delta = eye.subtract(a);
+            double u = delta.dot(p) / det;
+            if (u < 0 || u > 1) continue;
+            Vec3 cross = delta.cross(ab);
+            double v = dir.dot(cross) / det;
+            if (v < 0 || u + v > 1) continue;
+            double t = ac.dot(cross) / det;
+            if (t < 0 || t >= nearest) continue;
+            nearest = t;
+            int x = Hair.col(i) * 4 + Math.clamp((int) (4 * (j == 0 ? u + v : u)), 0, 3);
+            int y = Hair.row(i) * 4 + Math.clamp((int) (4 * (j == 0 ? v : u + v)), 0, 3);
+            result = new Hit(i, Hair.detailId(Hair.face(i), x, y), t, eye.add(dir.scale(t)));
+        }
         return result;
     }
 }

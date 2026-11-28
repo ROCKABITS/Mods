@@ -1,5 +1,13 @@
 # Realm Barber
 
+## 0.2.1 · Minecraft 1.21.1, NeoForge
+
+- The cutting screen now opens with a single compact toolbar. Rotate the head, cut directly under the cursor, or open the active tool’s guards, widths and dye swatches. Press G to alternate with in-world cutting.
+- Choose a fine, medium or wide stroke for each of the seven tools. The palette controls the area of both full-lock and tip dye. Clipper width and guard length adjust independently. Press B to cycle sizes in either view.
+- Longer locks drape down to the player’s feet. Their tips can be cut and dyed directly, and the editor reframes after a stroke.
+- Hold the growth tonic over bare skin anywhere on the face, including under the chin. Trace a moustache, sideburns or a full beard on practice heads and players.
+- Facial hair can be trimmed, dyed, shaved and saved with the haircut. Existing hairstyles load with the new areas bare. Update the server and clients together.
+
 ## 0.2.0 · Minecraft 1.21.1, NeoForge
 
 - Cut directly in the world with a gentle first-person zoom, ordinary movement, the vanilla hotbar, and the player's own Minecraft arm and sleeve models.

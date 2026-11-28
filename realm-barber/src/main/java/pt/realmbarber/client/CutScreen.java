@@ -1,0 +1,560 @@
+package pt.realmbarber.client;
+
+import static pt.realmbarber.client.WorldCut.tr;
+
+import com.mojang.blaze3d.platform.Lighting;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+
+import org.lwjgl.glfw.GLFW;
+
+import pt.realmbarber.*;
+
+import java.util.List;
+
+/** Cursor-driven close-up sharing its mesh and stroke operations with the in-world tools. */
+final class CutScreen extends Screen {
+    private static final List<String> TOOLS =
+            List.of(
+                    "hair_clipper",
+                    "detail_trimmer",
+                    "barber_shears",
+                    "barber_comb",
+                    "folding_razor",
+                    "tint_brush",
+                    "growth_tonic");
+    private final WorldCut visit;
+    private final HeadView view = new HeadView();
+    private boolean orbit, held, settings, help, waiting, keyboardFocus;
+    private double pointerX, pointerY;
+    private int dockY, dockX, dockWidth, cell;
+    private static final int INK = 0xffeff3ef, EDGE = 0xffa8cec1, SURFACE = 0xf22b3535;
+
+    CutScreen(WorldCut visit) {
+        super(tr("title"));
+        this.visit = visit;
+        view.pitch = 4;
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int x, int y, float partial) {}
+
+    @Override
+    protected void init() {
+        endStroke();
+        if (visit.studioTool == null) {
+            String heldTool = visit.tool();
+            visit.studioTool =
+                    TOOLS.contains(heldTool)
+                            ? heldTool
+                            : TOOLS.stream()
+                                    .filter(id -> Tools.has(minecraft.player, id))
+                                    .findFirst()
+                                    .orElse("");
+        }
+        int finishWidth = font.width(tr("studio.finish")) + 12;
+        cell = Math.clamp((width - finishWidth - 20) / 10, 16, 20);
+        dockWidth = 9 * cell + finishWidth + 6 + (!visit.tool().isEmpty() ? cell + 1 : 0);
+        dockX = (width - dockWidth) / 2;
+        dockY = height - 24;
+        frame();
+        int x = dockX;
+        for (var id : TOOLS) {
+            var item = RealmBarber.stack(id);
+            boolean selected = id.equals(visit.tool());
+            var b =
+                    control(
+                            x,
+                            dockY,
+                            cell - 1,
+                            item.getHoverName(),
+                            Component.empty(),
+                            item,
+                            -1,
+                            selected,
+                            () -> {
+                                if (id.equals(visit.tool())) settings = !settings;
+                                else {
+                                    visit.studioTool = id;
+                                    visit.alternate = false;
+                                    settings = false;
+                                }
+                                help = false;
+                                rebuildWidgets();
+                            });
+            b.active = Tools.has(minecraft.player, id);
+            x += cell;
+        }
+        if (!visit.tool().isEmpty()) {
+            boolean brush = visit.tool().equals("tint_brush");
+            Component value =
+                    switch (visit.tool()) {
+                        case "hair_clipper" -> Component.literal("#" + visit.guard);
+                        default -> Component.literal("" + (2 * visit.radius() + 1));
+                    };
+            control(
+                    x,
+                    dockY,
+                    cell,
+                    tr("studio.settings"),
+                    value,
+                    ItemStack.EMPTY,
+                    brush ? Hair.COLOURS[visit.colour] : -1,
+                    settings,
+                    () -> {
+                        settings = !settings;
+                        help = false;
+                        rebuildWidgets();
+                    });
+            x += cell + 1;
+        }
+        x += 2;
+        control(
+                x,
+                dockY,
+                cell - 1,
+                tr("undo"),
+                Component.literal("↶"),
+                ItemStack.EMPTY,
+                -1,
+                false,
+                this::undo);
+        x += cell;
+        control(
+                x,
+                dockY,
+                cell - 1,
+                tr("studio.help"),
+                Component.literal("?"),
+                ItemStack.EMPTY,
+                -1,
+                help,
+                this::toggleHelp);
+        x += cell + 2;
+        control(
+                x,
+                dockY,
+                finishWidth,
+                tr("finish"),
+                tr("studio.finish"),
+                ItemStack.EMPTY,
+                -1,
+                false,
+                () -> submit("finish"));
+        if (settings) addSettings();
+    }
+
+    private void frame() {
+        double bottom = Math.max(7, visit.surface().lowestTip);
+        view.scale = Math.max(1, Math.min((width - 16) / 16., (dockY - 10) / (bottom + 8)));
+        view.cx = width * .5;
+        view.cy = (dockY - 4) * .5 - (bottom - 8) * view.scale * .5;
+    }
+
+    private boolean adjustable() {
+        return switch (visit.tool()) {
+            case "hair_clipper", "detail_trimmer", "tint_brush" -> true;
+            default -> false;
+        };
+    }
+
+    private Button control(
+            int x,
+            int y,
+            int w,
+            Component label,
+            Component text,
+            ItemStack item,
+            int rgb,
+            boolean selected,
+            Runnable action) {
+        var b =
+                new Button(x, y, w, 20, label, unused -> action.run(), supplier -> supplier.get()) {
+                    @Override
+                    protected void renderWidget(GuiGraphics g, int mx, int my, float t) {
+                        int left = getX(), top = getY();
+                        g.fill(
+                                left,
+                                top,
+                                left + w,
+                                top + 20,
+                                isHoveredOrFocused() ? 0xff465856 : SURFACE);
+                        if (selected) g.fill(left + 2, top + 17, left + w - 2, top + 19, EDGE);
+                        if (!item.isEmpty()) {
+                            g.renderItem(item, left + (w - 16) / 2, top + 1);
+                            if (!active) g.fill(left, top, left + w, top + 20, 0xbb242a2b);
+                        } else if (rgb >= 0) {
+                            g.fill(
+                                    left + w / 2 - 5,
+                                    top + 4,
+                                    left + w / 2 + 5,
+                                    top + 14,
+                                    0xff000000 | rgb);
+                        } else
+                            g.drawCenteredString(
+                                    font, text, left + w / 2, top + 6, active ? INK : 0xffa5a5a5);
+                        if (isFocused() && keyboardFocus)
+                            g.renderOutline(left, top, w, 20, 0xfff3eee3);
+                    }
+                };
+        if (!text.equals(label)) b.setTooltip(Tooltip.create(label));
+        return addRenderableWidget(b);
+    }
+
+    private void addSettings() {
+        String tool = visit.tool();
+        boolean brush = tool.equals("tint_brush"), clip = tool.equals("hair_clipper");
+        int count = brush ? 16 : clip ? 4 : 0, columns = brush ? 8 : 6;
+        int span = columns * cell;
+        int left = Math.clamp(dockX + 7 * cell - span / 2, 4, Math.max(4, width - span - 4));
+        int sizeY = dockY - (adjustable() ? 44 : 23);
+        int colourTop = sizeY - 21 * ((count + 7) / 8);
+        for (int i = 0; i < count; i++) {
+            int value = brush ? i + 1 : i;
+            Component name =
+                    brush
+                            ? Component.translatable(
+                                    "color.minecraft." + DyeColor.byId(i).getName())
+                            : tr("guard_set", value);
+            int step = brush ? cell : span / count;
+            var button =
+                    control(
+                            left + (i % 8) * step,
+                            colourTop + (i / 8) * 21,
+                            step - 1,
+                            name,
+                            brush ? Component.empty() : Component.literal("#" + value),
+                            ItemStack.EMPTY,
+                            brush ? Hair.COLOURS[value] : -1,
+                            brush ? value == visit.colour : value == visit.guard,
+                            () -> {
+                                if (brush) visit.colour = value;
+                                else {
+                                    visit.guard = value;
+                                    visit.command("guard", value);
+                                }
+                                settings = false;
+                                rebuildWidgets();
+                            });
+            if (clip) button.active = Tools.allowed(minecraft.player, Hair.Stroke.CLIP, value);
+        }
+        for (int i = 0; i < 3; i++) {
+            int radius = i, x = left + span * i / 3;
+            var sizeName = tr("size." + i);
+            control(
+                    x,
+                    sizeY,
+                    left + span * (i + 1) / 3 - x - 1,
+                    tr("area", sizeName, 2 * i + 1),
+                    Component.literal((2 * i + 1) + " px"),
+                    ItemStack.EMPTY,
+                    -1,
+                    visit.radius() == i,
+                    () -> {
+                        visit.setRadius(radius);
+                        settings = false;
+                        rebuildWidgets();
+                    });
+        }
+        if (!adjustable()) return;
+        String mode =
+                clip
+                        ? (visit.alternate ? "blend" : "clip")
+                        : brush
+                                ? (visit.alternate ? "tips" : "dye")
+                                : (visit.alternate ? "stencil" : "detail");
+        var label = tr("mode." + mode);
+        int sw = Math.max(columns * cell - 1, font.width(label) + 14);
+        control(
+                Math.min(left, width - sw - 4),
+                dockY - 23,
+                sw,
+                label,
+                label,
+                ItemStack.EMPTY,
+                -1,
+                false,
+                this::toggleMode);
+    }
+
+    private void toggleMode() {
+        endStroke();
+        visit.alternate = !visit.alternate;
+        rebuildWidgets();
+    }
+
+    private void toggleHelp() {
+        settings = false;
+        help = !help;
+        rebuildWidgets();
+    }
+
+    private void undo() {
+        endStroke();
+        visit.lifted = -1;
+        visit.command("undo", 0);
+    }
+
+    private void submit(String action) {
+        if (!waiting) {
+            endStroke();
+            waiting = true;
+            visit.command(action, 0);
+        }
+    }
+
+    private void endStroke() {
+        held = false;
+        visit.stop();
+    }
+
+    @Override
+    public void removed() {
+        endStroke();
+        visit.studioTool = null;
+        visit.alternate = false;
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.setScreen(null);
+    }
+
+    private HairSurface.Hit hit(double x, double y) {
+        return y >= dockY - 2 || settings || help ? null : view.pick(visit.surface(), x, y);
+    }
+
+    @Override
+    public void tick() {
+        if (held && !waiting) visit.pass(hit(pointerX, pointerY));
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int btn) {
+        pointerX = x;
+        pointerY = y;
+        keyboardFocus = false;
+        if (waiting) return true;
+        if (super.mouseClicked(x, y, btn)) return true;
+        if (settings || help) {
+            settings = false;
+            help = false;
+            rebuildWidgets();
+            return true;
+        }
+        if (y >= dockY - 2) return true;
+        if (btn == 1 || btn == 2) {
+            endStroke();
+            orbit = true;
+            return true;
+        }
+        if (btn == 0 && !visit.tool().isEmpty()) {
+            var h = hit(x, y);
+            if (h != null) {
+                visit.begin();
+                held = true;
+                visit.pass(h);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int btn, double dx, double dy) {
+        pointerX = x;
+        pointerY = y;
+        if (orbit) {
+            view.yaw += dx * .85;
+            view.pitch = Math.clamp(view.pitch + dy * .65, -90, 90);
+            return true;
+        }
+        if (held && !visit.tool().equals("growth_tonic")) visit.pass(hit(x, y));
+        return held || super.mouseDragged(x, y, btn, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int btn) {
+        if (btn == 0) {
+            endStroke();
+            frame();
+        }
+        if (btn == 1 || btn == 2) orbit = false;
+        return super.mouseReleased(x, y, btn);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (waiting) return true;
+        if (key == GLFW.GLFW_KEY_ESCAPE && (settings || help)) {
+            settings = false;
+            help = false;
+            rebuildWidgets();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_TAB) {
+            keyboardFocus = true;
+            return super.keyPressed(key, scan, mods);
+        }
+        if (keyboardFocus
+                && getFocused() != null
+                && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_SPACE))
+            return super.keyPressed(key, scan, mods);
+        if (WorldCut.FINISH.matches(key, scan)) {
+            submit("finish");
+            return true;
+        }
+        if (WorldCut.CANCEL.matches(key, scan)) {
+            submit("cancel");
+            return true;
+        }
+        if (WorldCut.STUDIO.matches(key, scan)) {
+            onClose();
+            return true;
+        }
+        if (WorldCut.HELP.matches(key, scan)) {
+            toggleHelp();
+            return true;
+        }
+        if (WorldCut.SIZE.matches(key, scan) && !visit.tool().isEmpty()) {
+            endStroke();
+            visit.setRadius((visit.radius() + 1) % 3);
+            rebuildWidgets();
+            return true;
+        }
+        if (WorldCut.MODE.matches(key, scan) && adjustable()) {
+            toggleMode();
+            return true;
+        }
+        if (WorldCut.TEXTURE.matches(key, scan) && Tools.has(minecraft.player, "barber_comb")) {
+            endStroke();
+            visit.command("texture", (visit.hair.texture + 1) % 3);
+            return true;
+        }
+        if (hasControlDown() && key == GLFW.GLFW_KEY_Z) {
+            undo();
+            return true;
+        }
+        switch (key) {
+            case GLFW.GLFW_KEY_LEFT -> view.yaw -= 15;
+            case GLFW.GLFW_KEY_RIGHT -> view.yaw += 15;
+            case GLFW.GLFW_KEY_UP -> view.pitch = Math.min(90, view.pitch + 15);
+            case GLFW.GLFW_KEY_DOWN -> view.pitch = Math.max(-90, view.pitch - 15);
+            default -> {
+                return super.keyPressed(key, scan, mods);
+            }
+        }
+        endStroke();
+        return true;
+    }
+
+    private void renderHead(GuiGraphics g) {
+        ResourceLocation skin = Mesh.DUMMY;
+        boolean outer = false;
+        if (visit.subject != null) {
+            var entity = minecraft.level.getPlayerByUUID(visit.subject);
+            if (entity instanceof AbstractClientPlayer player) {
+                skin = player.getSkin().texture();
+                outer = player.isModelPartShown(PlayerModelPart.HAT);
+            } else skin = DefaultPlayerSkin.get(visit.subject).texture();
+        } else if (minecraft.level.getBlockEntity(visit.station) instanceof StationData station
+                && station.model != null) {
+            skin =
+                    minecraft
+                            .getSkinManager()
+                            .getInsecureSkin(station.model.gameProfile())
+                            .texture();
+            outer = true;
+        }
+        var pose = g.pose();
+        pose.pushPose();
+        view.transform(pose);
+        // Keep the jaw exposed when inspecting the underside.
+        if (view.pitch > -35) {
+            Mesh.barberCape(pose, g.bufferSource(), skin);
+            Mesh.cloth(pose, g.bufferSource(), Mesh.box(-2.7, 4.1, -2.2, 5.4, .9, 4.5), 0xbda77b);
+        }
+        Mesh.head(pose, g.bufferSource(), skin, outer, Mesh.FULL);
+        visit.surface().render(pose, g.bufferSource(), Mesh.FULL, HairSurface.Fall.STANDING);
+        pose.popPose();
+        g.flush();
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float partial) {
+        if (minecraft.level == null || minecraft.player == null) return;
+        pointerX = mx;
+        pointerY = my;
+        renderBlurredBackground(partial);
+        g.fill(0, 0, width, height, 0x99313a39);
+        g.enableScissor(0, 0, width, dockY - 2);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderLights(
+                new org.joml.Vector3f(-.38f, -.51f, .77f).normalize(),
+                new org.joml.Vector3f(.45f, -.18f, .85f).normalize());
+        renderHead(g);
+        if (!orbit
+                && !visit.tool().isEmpty()
+                && hit(mx, my) != null
+                && !minecraft.player.isInvisible()) {
+            var pose = g.pose();
+            pose.pushPose();
+            pose.translate(mx, my, 440);
+            float handScale = (float) view.scale * 5.5f;
+            pose.scale(handScale, -handScale, handScale);
+            Hands.render(
+                    pose,
+                    g.bufferSource(),
+                    Mesh.FULL,
+                    partial,
+                    visit,
+                    RealmBarber.stack(visit.tool()),
+                    true,
+                    true);
+            pose.popPose();
+            g.flush();
+        }
+        g.disableScissor();
+        Lighting.setupFor3DItems();
+        var p = g.pose();
+        p.pushPose();
+        p.translate(0, 0, 650);
+        g.fill(dockX - 2, dockY - 2, dockX + dockWidth, dockY + 22, 0xef1c2525);
+        if (help) {
+            Component tips =
+                    tr(
+                            "studio.instructions",
+                            WorldCut.CANCEL.getTranslatedKeyMessage(),
+                            WorldCut.TEXTURE.getTranslatedKeyMessage(),
+                            WorldCut.STUDIO.getTranslatedKeyMessage(),
+                            WorldCut.SIZE.getTranslatedKeyMessage());
+            if (!visit.request.isBlank())
+                tips = Component.literal(visit.request + "\n").append(tips);
+            int w = Math.min(width - 12, 220);
+            var lines = font.split(tips, w - 10);
+            int top = dockY - 6 - 10 * lines.size();
+            int x = (width - w) / 2;
+            g.fill(x, top - 4, x + w, dockY - 3, SURFACE);
+            for (var line : lines) {
+                g.drawString(font, line, x + 5, top, INK, false);
+                top += 10;
+            }
+        }
+        super.render(g, mx, my, partial);
+        p.popPose();
+    }
+}

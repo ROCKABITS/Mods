@@ -37,21 +37,46 @@ public final class WorldCut {
     final BlockPos station;
     final String request;
     Hair hair;
-    int guard, colour = 15, width = 1, lifted = -1;
+    int guard, colour = 15, lifted = -1, liftRadius;
+    private final Map<String, Integer> sizes = new HashMap<>();
+
+    int radius() {
+        return sizes.getOrDefault(
+                tool(),
+                switch (tool()) {
+                    case "tint_brush", "folding_razor", "hair_clipper" -> 1;
+                    default -> 0;
+                });
+    }
+
+    void setRadius(int value) {
+        stop();
+        sizes.put(tool(), Math.clamp(value, 0, 2));
+    }
+
+    HairSurface surface() {
+        return HairSurface.of(hair, lifted, liftRadius);
+    }
+
     private int previous = -1, growTick, lastSound = -10;
-    private boolean drawing, alternate, pressing, showHelp;
+    boolean drawing, alternate;
+    private boolean pressing, showHelp;
+    String studioTool;
     private String lastTool = "";
     private final BitSet touched = new BitSet();
     private final Matrix4f inverse = new Matrix4f();
     private Vec3 cameraAtPose;
+    private HairSurface.Fall fall;
     private long poseTime;
     private static long lastZoomFrame;
     private static double zoomAmount;
-    private static final KeyMapping FINISH = key("finish", GLFW.GLFW_KEY_ENTER),
+    static final KeyMapping FINISH = key("finish", GLFW.GLFW_KEY_ENTER),
             CANCEL = key("cancel", GLFW.GLFW_KEY_BACKSPACE),
             MODE = key("mode", GLFW.GLFW_KEY_V),
             TEXTURE = key("texture", GLFW.GLFW_KEY_T),
-            HELP = key("help", GLFW.GLFW_KEY_H);
+            HELP = key("help", GLFW.GLFW_KEY_H),
+            STUDIO = key("studio", GLFW.GLFW_KEY_G),
+            SIZE = key("size", GLFW.GLFW_KEY_B);
 
     private static KeyMapping key(String id, int code) {
         return new KeyMapping(
@@ -63,14 +88,16 @@ public final class WorldCut {
     }
 
     static void keys(RegisterKeyMappingsEvent e) {
-        for (var k : List.of(FINISH, CANCEL, MODE, TEXTURE, HELP)) e.register(k);
+        for (var k : List.of(FINISH, CANCEL, MODE, TEXTURE, HELP, STUDIO, SIZE)) e.register(k);
     }
 
     WorldCut(CompoundTag d) {
         // Do not interpret the click that opened the station, or keys pressed before the visit.
         pressing = mc.options.keyUse.isDown();
-        for (var key : List.of(FINISH, CANCEL, MODE, TEXTURE, HELP)) {
-            while (key.consumeClick()) { /* discard pending input from outside this visit */ }
+        for (var key : List.of(FINISH, CANCEL, MODE, TEXTURE, HELP, STUDIO, SIZE)) {
+            while (key.consumeClick()) {
+                /* discard pending input from outside this visit */
+            }
         }
         token = d.getUUID("Session");
         subject = d.hasUUID("Subject") ? d.getUUID("Subject") : null;
@@ -81,7 +108,8 @@ public final class WorldCut {
         if (!request.isBlank()) mc.player.displayClientMessage(Component.literal(request), true);
     }
 
-    void capture(PoseStack p) {
+    void capture(PoseStack p, HairSurface.Fall fall) {
+        this.fall = fall;
         p.last().pose().invert(inverse);
         cameraAtPose = mc.gameRenderer.getMainCamera().getPosition();
         poseTime = System.nanoTime();
@@ -102,7 +130,7 @@ public final class WorldCut {
         var ray = inverse.transformDirection(dir.toVector3f());
         double scale = ray.length();
         if (scale == 0) return null;
-        var hit = HairSurface.of(hair, lifted).pick(new Vec3(origin), new Vec3(ray.normalize()));
+        var hit = surface().pick(new Vec3(origin), new Vec3(ray.normalize()), fall);
         if (hit == null || hit.distance() / scale > mc.player.blockInteractionRange()) return null;
         var end = eye.add(dir.scale(hit.distance() / scale));
         var wall =
@@ -121,7 +149,7 @@ public final class WorldCut {
     }
 
     String tool() {
-        return Tools.held(mc.player.getMainHandItem());
+        return studioTool == null ? Tools.held(mc.player.getMainHandItem()) : studioTool;
     }
 
     private Hair.Stroke operation(String tool) {
@@ -136,13 +164,14 @@ public final class WorldCut {
         };
     }
 
-    private void command(String name, int val) {
+    void command(String name, int val) {
         BarberNet.send(token, name, val, new int[0], "");
     }
 
     private void lift(HairSurface.Hit hit) {
         if (hit == null) return;
         lifted = hit.cell();
+        liftRadius = tool().equals("barber_comb") ? radius() : sizes.getOrDefault("barber_comb", 0);
         mc.player.playSound(SoundEvents.WOOL_HIT, .27f, 1.35f);
     }
 
@@ -150,7 +179,7 @@ public final class WorldCut {
         String tool = tool();
         switch (tool) {
             case "tint_brush" -> colour = 1 + Math.floorMod(colour - 1 + step, 16);
-            case "detail_trimmer" -> width = 1 + Math.floorMod(width - 1 + step, 3);
+            case "detail_trimmer" -> setRadius(Math.floorMod(radius() + step, 3));
             case "hair_clipper" -> {
                 int old = guard;
                 for (int i = 0; i < 4; i++) {
@@ -178,7 +207,7 @@ public final class WorldCut {
         }
     }
 
-    private void begin() {
+    void begin() {
         drawing = true;
         previous = -1;
         touched.clear();
@@ -186,20 +215,20 @@ public final class WorldCut {
         command("begin", 0);
     }
 
-    private void stop() {
+    void stop() {
         drawing = false;
         previous = -1;
         touched.clear();
     }
 
-    private void pass(HairSurface.Hit hit) {
+    void pass(HairSurface.Hit hit) {
         if (hit == null) {
             previous = -1;
             return;
         }
         String tool = tool();
         if (tool.equals("barber_comb")) {
-            if (lifted != hit.cell()) lift(hit);
+            if (lifted != hit.cell() || liftRadius != radius()) lift(hit);
             return;
         }
         Hair.Stroke op = operation(tool);
@@ -218,14 +247,15 @@ public final class WorldCut {
                         switch (op) {
                             case CLIP -> guard;
                             case DYE, TIPS -> colour;
-                            case DETAIL -> width;
-                            case SHEAR -> Math.max(0, hair.length(lifted >= 0 ? lifted : cell) - 1);
+                            case DETAIL, STENCIL -> radius() + 1;
+                            case SHEAR -> Hair.TRIM_ONE;
                             default -> 0;
                         };
         if (!Tools.allowed(mc.player, op, setting)) return;
         var batch = new ArrayList<Integer>();
         if (op == Hair.Stroke.SHEAR && lifted >= 0) {
-            apply(op, lifted, setting, batch);
+            int centre = Hair.within(lifted, cell, liftRadius) ? cell : lifted;
+            Hair.forEachLock(centre, radius(), i -> apply(op, i, setting, batch));
             lifted = -1;
         } else {
             int prev = previous >= 0 && previous / 1024 == fine / 1024 ? previous : fine;
@@ -237,21 +267,9 @@ public final class WorldCut {
                 if (op == Hair.Stroke.DETAIL)
                     apply(op, Hair.detailId(fine / 1024, xx, yy), setting, batch);
                 else {
-                    int radius =
-                            switch (op) {
-                                case CLIP, BLEND, GROW, DYE, TIPS, RAZOR -> 1;
-                                default -> 0;
-                            };
-                    for (int dy = -radius; dy <= radius; dy++)
-                        for (int dx = -radius; dx <= radius; dx++) {
-                            int c = xx / 4 + dx, r = yy / 4 + dy;
-                            if (c < 0
-                                    || r < 0
-                                    || c >= 8
-                                    || r >= 8
-                                    || dx * dx + dy * dy > radius * radius) continue;
-                            apply(op, Hair.id(fine / 1024, c, r), setting, batch);
-                        }
+                    int centre = Hair.id(fine / 1024, xx / 4, yy / 4);
+                    if (op == Hair.Stroke.STENCIL) apply(op, centre, setting, batch);
+                    else Hair.forEachLock(centre, radius(), i -> apply(op, i, setting, batch));
                 }
             }
         }
@@ -291,13 +309,18 @@ public final class WorldCut {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
         if (!playing()) {
-            if (active != null) {
+            if (active != null && !(mc.screen instanceof CutScreen)) {
                 active.stop();
                 active.pressing = false;
             }
             return;
         }
         var s = active;
+        if (STUDIO.consumeClick()) {
+            s.stop();
+            mc.setScreen(new CutScreen(s));
+            return;
+        }
         String tool = s.tool();
         if (!tool.equals(s.lastTool)) {
             s.stop();
@@ -320,6 +343,8 @@ public final class WorldCut {
         }
         if (TEXTURE.consumeClick() && Tools.has(mc.player, "barber_comb"))
             s.command("texture", (s.hair.texture + 1) % 3);
+        if (SIZE.consumeClick() && (s.operation(tool) != null || tool.equals("barber_comb")))
+            s.setRadius((s.radius() + 1) % 3);
         if (HELP.consumeClick()) s.showHelp = !s.showHelp;
         if (!mc.options.keyUse.isDown()) s.pressing = false;
         if (mc.options.keyAttack.isDown()) {
@@ -390,7 +415,7 @@ public final class WorldCut {
                 switch (tool) {
                     case "hair_clipper" -> tr(s.alternate ? "mode.blend" : "guard_set", s.guard);
                     case "detail_trimmer" ->
-                            tr(s.alternate ? "mode.stencil" : "width", 2 * s.width - 1);
+                            tr(s.alternate ? "mode.stencil" : "width", 2 * s.radius() + 1);
                     case "tint_brush" ->
                             tr(
                                     s.alternate ? "tips_colour" : "base_colour",
@@ -404,6 +429,15 @@ public final class WorldCut {
                     default -> tr(tool.startsWith("clipper_guard_") ? "fit_guard" : "equip");
                 };
         int y = h - 86;
+        if (s.operation(tool) != null || tool.equals("barber_comb"))
+            setting =
+                    setting.copy()
+                            .append(" · ")
+                            .append(
+                                    tr(
+                                            "tool_size",
+                                            SIZE.getTranslatedKeyMessage(),
+                                            2 * s.radius() + 1));
         g.drawCenteredString(mc.font, setting, w / 2, y, 0xfff3ede2);
         if (tool.equals("tint_brush")) {
             for (int i = 1; i <= 16; i++) {
@@ -413,7 +447,7 @@ public final class WorldCut {
             }
         }
         Component keys =
-                tr("work_keys", FINISH.getTranslatedKeyMessage(), HELP.getTranslatedKeyMessage());
+                tr("work_keys", FINISH.getTranslatedKeyMessage(), STUDIO.getTranslatedKeyMessage());
         g.drawCenteredString(mc.font, keys, w / 2, 8, 0xfff3ede2);
         if (s.showHelp) {
             int yy = 21;

@@ -100,7 +100,29 @@ final class Mesh {
 
     static void hair(
             PoseStack ps, MultiBufferSource out, Hair hair, int lifted, double lift, int light) {
-        HairSurface.of(hair, lifted).render(ps, out, light);
+        HairSurface.of(hair, lifted).render(ps, out, light, HairSurface.Fall.STANDING);
+    }
+
+    private static int[][] limbUV(int u, int v) {
+        return new int[][] {
+            {u + 4, v + 4, 4, 12},
+            {u + 12, v + 4, 4, 12},
+            {u, v + 4, 4, 12},
+            {u + 8, v + 4, 4, 12},
+            {u + 4, v, 4, 4},
+            {u + 8, v, 4, 4}
+        };
+    }
+
+    private static final int[][] RIGHT_LEG = limbUV(0, 16), LEFT_LEG = limbUV(16, 48);
+
+    /** A barber cape over the shoulders and lap leaves the feet visible on long cuts. */
+    static void barberCape(PoseStack pose, MultiBufferSource buf, ResourceLocation skin) {
+        var legs = buffer(buf, skin);
+        cuboid(pose, legs, box(-4, 16, -2, 4, 12, 4), RIGHT_LEG, 64, 0xffffff, FULL);
+        cuboid(pose, legs, box(0, 16, -2, 4, 12, 4), LEFT_LEG, 64, 0xffffff, FULL);
+        cloth(pose, buf, box(-6, 4.6, -2.7, 12, 4.2, 5.4), 0x39635e);
+        cloth(pose, buf, box(-5.6, 8.8, -2.8, 11.2, 9.2, 5.6), 0x345a56);
     }
 
     static void cloth(PoseStack ps, MultiBufferSource buf, Box b, int rgb) {

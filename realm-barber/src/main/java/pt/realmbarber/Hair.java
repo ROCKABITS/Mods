@@ -5,12 +5,33 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.Arrays;
 
 /**
- * Five 8 by 8 surfaces in head-local units. The same grid drives picking, cutting and every
+ * Six 8 by 8 surfaces in head-local units. The same grid drives picking, cutting and every
  * renderer.
  */
 public final class Hair {
-    public static final int SIZE = 8, COUNT = 5 * SIZE * SIZE, MAX = 7;
-    public static final int FRONT = 0, RIGHT = 1, BACK = 2, LEFT = 3, TOP = 4;
+    public static final int SIZE = 8, SIDE_CELLS = SIZE * SIZE, COUNT = 6 * SIDE_CELLS;
+    public static final int CROP = 7, MAX = CROP + 24;
+    // A relative trim lets one pass take one step from each lock, even at different lengths.
+    public static final int TRIM_ONE = MAX + 1;
+
+    public static boolean within(int center, int cell, int radius) {
+        if (!active(center) || !active(cell) || face(center) != face(cell)) return false;
+        int dx = col(cell) - col(center), dy = row(cell) - row(center);
+        return dx * dx + dy * dy <= radius * radius;
+    }
+
+    public static void forEachLock(int center, int radius, java.util.function.IntConsumer action) {
+        for (int y = Math.max(0, row(center) - radius); y <= Math.min(7, row(center) + radius); y++)
+            for (int x = Math.max(0, col(center) - radius);
+                    x <= Math.min(7, col(center) + radius);
+                    x++) {
+                int cell = id(face(center), x, y);
+                if (within(center, cell, radius)) action.accept(cell);
+            }
+    }
+
+    public static final int FRONT = 0, RIGHT = 1, BACK = 2, LEFT = 3, TOP = 4, BOTTOM = 5;
+    private static final int OLD_COUNT = 5 * SIDE_CELLS;
     public static final int[] COLOURS = {
         0x4c3027, 0xf0e4d7, 0xd98847, 0xb659ae, 0x76b7db, 0xe5c358, 0x97b45b, 0xd87e9d, 0x5b565a,
         0xa7a29f, 0x3d9293, 0x8656aa, 0x4c609c, 0x805238, 0x5e7844, 0xb84848, 0x302b30
@@ -70,7 +91,8 @@ public final class Hair {
         base = new byte[COUNT];
         tips = new byte[COUNT];
         for (int i = 0; i < COUNT; i++)
-            if (active(i)) length[i] = (byte) (face(i) == TOP ? 5 : Math.max(3, 6 - row(i) / 2));
+            if (hasDefaultHair(i))
+                length[i] = (byte) (face(i) == TOP ? 5 : Math.max(3, 6 - row(i) / 2));
     }
 
     private Hair(Hair h) {
@@ -102,12 +124,17 @@ public final class Hair {
     }
 
     public static boolean active(int i) {
-        if (i < 0 || i >= COUNT) return false;
+        return i >= 0 && i < COUNT;
+    }
+
+    public static boolean hasDefaultHair(int i) {
+        if (!active(i)) return false;
         int row = row(i), col = col(i);
         return switch (face(i)) {
             case TOP -> true;
             case FRONT -> row < 2 || row == 2 && (col == 0 || col == 7);
             case BACK -> row <= 6;
+            case BOTTOM -> false;
             default -> row < 4 || row < 6 && (face(i) == RIGHT ? col < 2 : col > 5);
         };
     }
@@ -150,7 +177,12 @@ public final class Hair {
                 length[i] = (byte) (old - lowest >= 2 ? old - 1 : old);
             }
             case RAZOR -> length[i] = 0;
-            case SHEAR -> length[i] = (byte) Math.min(old, Math.clamp(value, 0, MAX));
+            case SHEAR ->
+                    length[i] =
+                            (byte)
+                                    (value == TRIM_ONE
+                                            ? Math.max(0, old - 1)
+                                            : Math.min(old, Math.clamp(value, 0, MAX)));
             case GROW -> {
                 if (lines[i] != 0) {
                     lines[i] = 0;
@@ -177,10 +209,22 @@ public final class Hair {
                 // A five-pixel creeper face projected onto a single side of the crop.
                 int[] mask = {0b11011, 0b11011, 0b00100, 0b01110, 0b01010};
                 boolean changed = false;
-                for (int y = 0; y < 5; y++)
-                    for (int x = 0; x < 5; x++) {
-                        int c = col(i) + x - 2, r = row(i) + y - 2;
-                        if (c < 0 || c > 7 || r < 0 || r > 7 || (mask[y] & (1 << x)) == 0) continue;
+                int size =
+                        switch (value) {
+                            case 1 -> 3;
+                            case 3 -> 7;
+                            default -> 5;
+                        };
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++) {
+                        int c = col(i) + x - size / 2, r = row(i) + y - size / 2;
+                        if (c < 0
+                                || c > 7
+                                || r < 0
+                                || r > 7
+                                || (mask[Math.round(4f * y / (size - 1))]
+                                                & (1 << Math.round(4f * x / (size - 1))))
+                                        == 0) continue;
                         int target = id(face(i), c, r);
                         if (active(target) && length[target] != 0) {
                             length[target] = 0;
@@ -216,14 +260,20 @@ public final class Hair {
         read(tag, "Base", h.base, 16);
         read(tag, "Tips", h.tips, 16);
         int[] design = tag.getIntArray("Lines");
-        if (design.length == COUNT) for (int i = 0; i < COUNT; i++) h.lines[i] = design[i] & 0xffff;
+        if (supportedSize(design.length))
+            for (int i = 0; i < design.length; i++) h.lines[i] = design[i] & 0xffff;
         return h;
     }
 
     private static void read(CompoundTag tag, String key, byte[] out, int max) {
         byte[] a = tag.getByteArray(key);
-        if (a.length == COUNT)
-            for (int i = 0; i < COUNT; i++) out[i] = (byte) Math.clamp(a[i], 0, max);
+        if (supportedSize(a.length))
+            for (int i = 0; i < a.length; i++) out[i] = (byte) Math.clamp(a[i], 0, max);
+    }
+
+    // The underside was appended after the five surfaces used by existing saves.
+    private static boolean supportedSize(int size) {
+        return size == COUNT || size == OLD_COUNT;
     }
 
     public boolean same(Hair h) {

@@ -58,7 +58,7 @@
   "barber.wallet_price_invalid": "Introduz um preço em euros com até duas casas decimais.",
   "barber.one_emerald": "%s esmeralda",
   "barber.emerald_count": "%s esmeraldas",
-  "barber.work_keys": "%s guardar · %s controlos",
+  "barber.work_keys": "%s guardar · %s vista de corte",
   "barber.world_help": "Aponta a mira e usa a ferramenta na mão. A roda muda de item. Botão direito ou Shift + roda muda o pente, a largura ou a cor. %2$s alterna o modo da ferramenta. %3$s muda a textura com um pente. Ctrl+Z desfaz. %1$s cancela.",
   "barber.adjust": "%s ou Shift + roda para escolher",
   "barber.need_clipper": "Precisas de uma máquina de corte no inventário.",
@@ -81,5 +81,16 @@
   "key.categories.realmbarber": "Realm Barber",
   "barber.models_title": "Escolhe a skin para treinar",
   "barber.own_model": "A minha skin · %s",
-  "barber.model_offline": "Esse jogador já saiu. Escolhe outra skin."
+  "barber.model_offline": "Esse jogador já saiu. Escolhe outra skin.",
+  "barber.studio.help": "Controlos",
+  "barber.studio.settings": "Ajustar ferramenta",
+  "barber.studio.finish": "Terminar",
+  "key.realmbarber.studio": "Abrir ou sair da vista de corte",
+  "barber.studio.instructions": "Arrasta para cortar. Mantém o tónico premido para crescer. Arrasta com o botão direito ou usa as setas para rodar a cabeça. Ao lado das ferramentas podes escolher o pente, a largura ou a cor. Ctrl+Z desfaz a passagem. %2$s muda a textura. %3$s volta à barbearia. %1$s cancela o corte. %4$s muda a largura da ferramenta na mão.",
+  "barber.size.0": "Fino",
+  "barber.size.1": "Médio",
+  "barber.size.2": "Largo",
+  "barber.area": "%s · %s px",
+  "barber.tool_size": "%s largura · %s px",
+  "key.realmbarber.size": "Mudar a largura da ferramenta"
 }

@@ -56,7 +56,7 @@ public final class Tools {
             case DYE, TIPS -> value >= 1 && value <= 16;
             case DETAIL -> value >= 1 && value <= 3;
             case STENCIL -> has(p, Items.CREEPER_BANNER_PATTERN);
-            case SHEAR -> value >= 0 && value <= Hair.MAX;
+            case SHEAR -> value >= 0 && value <= Hair.TRIM_ONE;
             default -> true;
         };
     }

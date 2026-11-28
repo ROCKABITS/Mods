@@ -58,7 +58,7 @@
   "barber.wallet_price_invalid": "Enter a euro price with up to two decimal places.",
   "barber.one_emerald": "%s emerald",
   "barber.emerald_count": "%s emeralds",
-  "barber.work_keys": "%s finish · %s controls",
+  "barber.work_keys": "%s finish · %s cutting view",
   "barber.world_help": "Aim and use the tool in your hand. Scroll to switch items. Use or Shift + scroll changes guard, width or colour. %2$s switches tool mode. %3$s changes texture with a comb. Ctrl+Z undoes a stroke. %1$s cancels.",
   "barber.adjust": "%s or Shift + scroll to choose",
   "barber.need_clipper": "Put a clipper in your inventory first.",
@@ -81,5 +81,16 @@
   "key.categories.realmbarber": "Realm Barber",
   "barber.models_title": "Choose a practice skin",
   "barber.own_model": "My skin · %s",
-  "barber.model_offline": "That player has left. Choose another skin."
+  "barber.model_offline": "That player has left. Choose another skin.",
+  "barber.studio.help": "Controls",
+  "barber.studio.settings": "Tool settings",
+  "barber.studio.finish": "Finish",
+  "key.realmbarber.studio": "Open or leave the cutting view",
+  "barber.studio.instructions": "Drag to cut. Hold the tonic to grow. Right-drag or use the arrow keys to turn the head. Click the setting beside the tools to choose a guard, width or dye. Ctrl+Z undoes a stroke. %2$s changes texture. %3$s returns to the shop. %1$s cancels the cut. %4$s cycles the width of the active tool.",
+  "barber.size.0": "Fine",
+  "barber.size.1": "Medium",
+  "barber.size.2": "Wide",
+  "barber.area": "%s · %s px",
+  "barber.tool_size": "%s size · %s px",
+  "key.realmbarber.size": "Change tool size"
 }

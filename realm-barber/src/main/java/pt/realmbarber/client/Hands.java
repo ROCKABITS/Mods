@@ -1,8 +1,10 @@
 package pt.realmbarber.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.*;
@@ -30,6 +32,29 @@ final class Hands {
         if (name.isEmpty() || name.startsWith("clipper_guard") || name.equals("hand_mirror"))
             return;
         e.setCanceled(true);
+        render(
+                e.getPoseStack(),
+                e.getMultiBufferSource(),
+                e.getPackedLight(),
+                e.getPartialTick(),
+                visit,
+                player.getItemInHand(e.getHand()),
+                main,
+                main && visit.target() != null);
+    }
+
+    static void render(
+            PoseStack p,
+            MultiBufferSource buffers,
+            int light,
+            float partial,
+            WorldCut visit,
+            ItemStack stack,
+            boolean main,
+            boolean aiming) {
+        var mc = Minecraft.getInstance();
+        var player = mc.player;
+        String name = Tools.held(stack);
         boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == main;
         int sign = right ? 1 : -1;
         // One native model unit is 1/16 block, as in PlayerRenderer's first-person pass.
@@ -59,44 +84,33 @@ final class Hands {
                 };
         var tip =
                 rotation.transform(new Vector3f(tipX / 16f - .5f, tipY / 16f - .28f, 0).mul(.49f));
-        boolean aiming = main && visit.target() != null;
         float gx = aiming ? -tip.x : sign * (main ? .35f : .49f);
         float gy = aiming ? -tip.y - .035f : main ? -.32f : -.36f;
         float gz = main ? -.81f : -.78f;
-        var p = e.getPoseStack();
         p.pushPose();
         p.translate(gx, gy, gz);
         var forward = new Vector3f(-sign * .40f, .36f, -.66f).normalize();
         p.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), forward));
         p.translate(sign * .37, -.73, 0);
         var r = (PlayerRenderer) mc.getEntityRenderDispatcher().getRenderer(player);
-        if (right) r.renderRightHand(p, e.getMultiBufferSource(), e.getPackedLight(), player);
-        else r.renderLeftHand(p, e.getMultiBufferSource(), e.getPackedLight(), player);
+        if (right) r.renderRightHand(p, buffers, light, player);
+        else r.renderLeftHand(p, buffers, light, player);
         p.popPose();
         p.pushPose();
         p.translate(gx, gy + .035, gz - .045);
         p.mulPose(rotation);
         p.scale(.49f, .49f, .49f);
         p.translate(-.5, -.28, -.5);
-        var model =
-                mc.getItemRenderer()
-                        .getModel(player.getItemInHand(e.getHand()), mc.level, player, 0);
+        var model = mc.getItemRenderer().getModel(stack, mc.level, player, 0);
         if (name.equals("hair_clipper") && visit.guard > 0)
             model =
                     mc.getModelManager()
                             .getModel(BarberClient.model("hair_clipper_guard_" + visit.guard));
-        var buf =
-                e.getMultiBufferSource()
-                        .getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        var buf = buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
         if (name.equals("barber_shears")) {
             float closed =
-                    mc.options.keyAttack.isDown()
-                            ? (float)
-                                    (.5
-                                            + .5
-                                                    * Math.cos(
-                                                            (player.tickCount + e.getPartialTick())
-                                                                    * 1.1))
+                    visit.drawing
+                            ? (float) (.5 + .5 * Math.cos((player.tickCount + partial) * 1.1))
                             : 0;
             for (int i = 0; i < 3; i++) {
                 p.pushPose();
@@ -107,7 +121,7 @@ final class Hands {
                         .renderModelLists(
                                 mc.getModelManager().getModel(BarberClient.model(PARTS[i])),
                                 ItemStack.EMPTY,
-                                e.getPackedLight(),
+                                light,
                                 OverlayTexture.NO_OVERLAY,
                                 p,
                                 buf);
@@ -115,13 +129,7 @@ final class Hands {
             }
         } else
             mc.getItemRenderer()
-                    .renderModelLists(
-                            model,
-                            player.getItemInHand(e.getHand()),
-                            e.getPackedLight(),
-                            OverlayTexture.NO_OVERLAY,
-                            p,
-                            buf);
+                    .renderModelLists(model, stack, light, OverlayTexture.NO_OVERLAY, p, buf);
         p.popPose();
     }
 }

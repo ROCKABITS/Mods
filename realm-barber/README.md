@@ -1,8 +1,8 @@
-# Realm Barber 0.2.0
+# Realm Barber 0.2.1
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.2.0-neoforge-1.21.1.jar) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.2.1-neoforge-1.21.1.jar) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
 
@@ -13,8 +13,8 @@ Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trab
 1. Instala o JAR em `mods`. Em multijogador, instala a mesma versão no servidor e nos clientes.
 2. Abre o separador **Realm Barber** no criativo ou usa `/barber kit` com permissões de operador. Em sobrevivência há receitas na bancada. Coloca as ferramentas que queres usar na barra rápida.
 3. Coloca a cabeça de treino no chão ou sobre uma bancada. O modelo inicial é o Steve. **Shift + botão direito** abre a lista com o Steve, a tua skin e os jogadores online. Escolher um modelo começa a prática. Um clique direito normal começa logo com a skin atual.
-4. Aproxima-te, aponta a mira ao cabelo e usa a ferramenta que tens na mão. Podes andar à volta do modelo, subir um degrau para trabalhar no topo e mudar de item na barra rápida.
-5. Carrega em **Enter** para guardar ou em **Backspace** para cancelar. A cabeça conserva o penteado e a skin ao ser recolhida. Treinar na aparência de alguém só altera a cabeça de treino.
+4. Na vista de corte, escolhe a ferramenta na barra em baixo e arrasta o rato diretamente sobre a cabeça. O botão ao lado das ferramentas abre as larguras de 1, 3 e 5 px, além dos pentes da máquina ou da paleta do pincel. **B** também muda a largura. Cada ferramenta conserva o tamanho escolhido durante a visita. O pente de encaixe da máquina define o comprimento e a largura define a área de cada passagem. Arrasta com o botão direito ou usa as setas para rodares a cabeça, até por baixo do queixo. **Esc** volta ao mundo para andares à volta do modelo. **G** alterna entre o mundo e a vista de corte durante a visita.
+5. Clica em **Terminar** ou carrega em **Enter** para guardar ou em **Backspace** para cancelar. A cabeça conserva o penteado e a skin ao ser recolhida. Treinar na aparência de alguém só altera a cabeça de treino.
 
 ## Ferramentas e controlos
 
@@ -25,9 +25,9 @@ Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trab
 | Navalhete | Passa sobre a zona para a rapar até à skin. |
 | Pente e tesoura | Toca numa madeixa com o pente para a levantar. Com a tesoura na mão, um clique apara as pontas. Podes levar o pente na mão secundária e usar o botão direito com a tesoura para levantar a madeixa. |
 | Pincel | O botão direito percorre as 16 cores visíveis na paleta. Pinta com o botão esquerdo e usa **V** para escolher entre a madeixa inteira e as pontas. |
-| Tónico de crescimento | Mantém o botão esquerdo premido. O cabelo cresce por etapas enquanto apontas, até ao comprimento máximo. Podes passar por várias zonas na mesma aplicação. |
+| Tónico de crescimento | Mantém o botão esquerdo premido. O cabelo cresce por etapas enquanto apontas, até ao comprimento máximo. Podes começar em pele lisa, desenhar um bigode, preencher as bochechas ou prolongar uma barba por baixo do queixo. No tamanho fino, a aplicação afeta só a célula sob o cursor. Depois do comprimento curto, as madeixas caem ao longo do corpo até aos pés. Larga o botão para a vista de corte enquadrar as pontas. |
 
-**Shift + roda** percorre as cores, larguras ou pentes nos dois sentidos. A roda sozinha muda de item na barra rápida. **Ctrl+Z** desfaz a última passagem. **V** alterna o modo da ferramenta. **T** muda a textura com um pente no inventário. **H** mostra os controlos. Podes reatribuir as teclas da barbearia nas opções do Minecraft.
+No corte dentro do mundo, **Shift + roda** percorre as cores, larguras ou pentes nos dois sentidos. A roda sozinha muda de item na barra rápida. **Ctrl+Z** desfaz a última passagem. **V** alterna o modo da ferramenta. **T** muda a textura com um pente no inventário. **H** mostra os controlos. Podes reatribuir as teclas da barbearia nas opções do Minecraft.
 
 ## Atender outro jogador
 
