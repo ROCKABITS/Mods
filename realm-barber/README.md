@@ -1,39 +1,33 @@
-# Realm Barber 0.1.1
+# Realm Barber 0.2.0
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.1.1-neoforge-1.21.1.jar) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.2.0-neoforge-1.21.1.jar) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
-![Corte numa cabeça de treino, com o pente e a tesoura nas mãos do jogador](../media/realm-barber/0.1.0/corte.jpg)
+![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
+
+[Ver a cadeira no jogo](../media/realm-barber/0.2.0/cadeira.jpg)
 
 ## Experimentar sozinho
 
 1. Instala o JAR em `mods`. Em multijogador, instala a mesma versão no servidor e nos clientes.
-2. No criativo, abre o separador **Realm Barber**. Com permissões de operador, `/barber kit` também entrega o equipamento. Em sobrevivência, a cadeira, a cabeça e as ferramentas têm receitas na bancada.
-3. Coloca a **cabeça de treino**, leva o pente e a tesoura no inventário e clica nela com o botão direito.
-4. Com a tesoura selecionada, segura o botão direito sobre uma madeixa e arrasta para cima. Larga o botão para manter o pente nessa altura. Clica junto à ponta para aparar pouco, ou mais perto da raiz para tirar comprimento.
-5. Escolhe **Terminar corte** para guardar. A cabeça mostra o resultado no mundo e conserva o penteado quando a recolhes e voltas a colocar.
+2. Abre o separador **Realm Barber** no criativo ou usa `/barber kit` com permissões de operador. Em sobrevivência há receitas na bancada. Coloca as ferramentas que queres usar na barra rápida.
+3. Coloca a cabeça de treino no chão ou sobre uma bancada. O modelo inicial é o Steve. **Shift + botão direito** abre a lista com o Steve, a tua skin e os jogadores online. Escolher um modelo começa a prática. Um clique direito normal começa logo com a skin atual.
+4. Aproxima-te, aponta a mira ao cabelo e usa a ferramenta que tens na mão. Podes andar à volta do modelo, subir um degrau para trabalhar no topo e mudar de item na barra rápida.
+5. Carrega em **Enter** para guardar ou em **Backspace** para cancelar. A cabeça conserva o penteado e a skin ao ser recolhida. Treinar na aparência de alguém só altera a cabeça de treino.
 
 ## Ferramentas e controlos
 
-Os braços usam a tua skin e respeitam a mão principal escolhida nas opções do Minecraft. A ponta da ferramenta acompanha o rato e corta a madeixa que estás a tocar. Podes usar as ferramentas que trazes no inventário ou na mão secundária. No criativo tens acesso ao conjunto completo.
-
-| Controlo | Ação |
+| Ferramenta | Como usar |
 | --- | --- |
-| Botão esquerdo e arrastar | Aplicar a ferramenta por onde passas |
-| Botão direito e arrastar para cima | Levantar uma madeixa com o pente |
-| Botão do meio e arrastar, ou setas | Rodar a vista e ver o topo, os lados ou a nuca |
-| 1 a 6 ou ícones na barra | Escolher máquina, tesoura, máquina de contornos, navalhete, pincel ou tónico |
-| V ou voltar a selecionar a ferramenta | Alternar entre corte e transição, risca e molde, ou tinta na madeixa e nas pontas |
-| Roda do rato | Escolher a altura da máquina ou a cor do pincel |
-| G | Mostrar as guias da máquina e o comprimento da madeixa |
-| T com um pente no inventário | Alternar entre cabelo liso, encaracolado e ondulado |
-| Ctrl+Z ou **Desfazer** | Desfazer a última passagem |
-| H | Mostrar os controlos durante o corte |
+| Máquina de corte | Mantém o botão esquerdo premido e passa sobre o cabelo. A nº 0 deixa cabelo rente. Os pentes nº 1, 2 e 3 deixam comprimentos crescentes. Usa o botão direito com um pente de encaixe na mão para o montar na máquina, ou clica com o botão direito com a máquina para percorrer os pentes disponíveis. |
+| Máquina de contornos (trimmer) | Mantém o botão esquerdo premido e desenha com a mira. O botão direito muda a largura do traço entre 1, 3 e 5 píxeis de detalhe. O modo de molde usa o padrão de estandarte de Creeper. |
+| Navalhete | Passa sobre a zona para a rapar até à skin. |
+| Pente e tesoura | Toca numa madeixa com o pente para a levantar. Com a tesoura na mão, um clique apara as pontas. Podes levar o pente na mão secundária e usar o botão direito com a tesoura para levantar a madeixa. |
+| Pincel | O botão direito percorre as 16 cores visíveis na paleta. Pinta com o botão esquerdo e usa **V** para escolher entre a madeixa inteira e as pontas. |
+| Tónico de crescimento | Mantém o botão esquerdo premido. O cabelo cresce por etapas enquanto apontas, até ao comprimento máximo. Podes passar por várias zonas na mesma aplicação. |
 
-Os pentes de encaixe nº 1, nº 2 e nº 3 limitam a altura da máquina. Passar de novo com o mesmo pente mantém o comprimento. No modo de transição, trabalha a linha entre duas alturas. O navalhete rapa até à skin. O tónico volta a alongar os tufos na zona onde o aplicas.
-
-O pincel usa as cores dos corantes disponíveis no inventário. O modo de molde da máquina de contornos usa o padrão de estandarte de Creeper. Nesta versão, os corantes, o padrão e o tónico são reutilizáveis.
+**Shift + roda** percorre as cores, larguras ou pentes nos dois sentidos. A roda sozinha muda de item na barra rápida. **Ctrl+Z** desfaz a última passagem. **V** alterna o modo da ferramenta. **T** muda a textura com um pente no inventário. **H** mostra os controlos. Podes reatribuir as teclas da barbearia nas opções do Minecraft.
 
 ## Atender outro jogador
 

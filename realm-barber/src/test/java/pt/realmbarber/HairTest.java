@@ -52,4 +52,23 @@ class HairTest {
         for (int i = 0; i < 12; i++) hair.apply(Hair.Stroke.GROW, crown, 0);
         assertEquals(Hair.MAX, hair.length(crown));
     }
+
+    @Test
+    void trimmerWidthCarvesIndependentSubpixelsAndSurvivesReload() {
+        int x = 17, y = 17, sample = Hair.detailId(Hair.TOP, x, y), cell = Hair.detailCell(sample);
+        Hair narrow = new Hair(), wide = new Hair();
+        int length = narrow.length(cell);
+        assertTrue(narrow.apply(Hair.Stroke.DETAIL, sample, 1));
+        assertEquals(1, Integer.bitCount(narrow.lines(cell)));
+        assertEquals(length, narrow.length(cell));
+        wide.apply(Hair.Stroke.DETAIL, sample, 3);
+        assertTrue(Integer.bitCount(wide.lines(cell)) > 1);
+        assertTrue(wide.same(Hair.load(wide.save())));
+        assertFalse(wide.apply(Hair.Stroke.DETAIL, sample, 3));
+        assertTrue(wide.apply(Hair.Stroke.RAZOR, cell, 0));
+        assertEquals(0, wide.length(cell));
+        assertEquals(0, wide.lines(cell));
+        assertTrue(narrow.apply(Hair.Stroke.GROW, cell, 0));
+        assertEquals(0, narrow.lines(cell));
+    }
 }

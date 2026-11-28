@@ -1,0 +1,5 @@
+{
+  "sources": [
+    { "type": "minecraft:single", "resource": "minecraft:entity/player/wide/steve" }
+  ]
+}

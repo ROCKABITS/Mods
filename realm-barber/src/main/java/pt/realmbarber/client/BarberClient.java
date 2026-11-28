@@ -35,6 +35,31 @@ public final class BarberClient {
             worn.put(data.getUUID("Subject"), Hair.load(data.getCompound("Hair")));
             return;
         }
+        if (mode.equals("models")) {
+            mc.setScreen(new PracticeModels(data.getUUID("Session")));
+            return;
+        }
+        if (mode.equals("close")
+                && mc.screen instanceof PracticeModels selection
+                && selection.token.equals(data.getUUID("Session"))) {
+            mc.setScreen(null);
+            return;
+        }
+        if (mode.equals("work")) {
+            if (mc.screen instanceof BarberScreen || mc.screen instanceof PracticeModels)
+                mc.setScreen(null);
+            WorldCut.active = new WorldCut(data);
+            return;
+        }
+        var edit = WorldCut.active;
+        if (edit != null && edit.token.equals(data.getUUID("Session"))) {
+            if (mode.equals("sync")) {
+                edit.hair = Hair.load(data.getCompound("Hair"));
+                return;
+            }
+            WorldCut.active = null;
+            if (mode.equals("close")) return;
+        }
         if (mc.screen instanceof BarberScreen s && s.token.equals(data.getUUID("Session"))) {
             if (mode.equals("close")) {
                 mc.setScreen(null);
@@ -43,12 +68,15 @@ public final class BarberClient {
             s.update(data);
             return;
         }
-        if (!Set.of("close", "sync", "payment_error").contains(mode)) mc.setScreen(new BarberScreen(data));
+        if (!Set.of("close", "sync", "payment_error").contains(mode))
+            mc.setScreen(new BarberScreen(data));
     }
 
     @SubscribeEvent
     public static void vanillaHand(RenderHandEvent e) {
-        if (Minecraft.getInstance().screen instanceof BarberScreen) e.setCanceled(true);
+        if (WorldCut.active != null && Minecraft.getInstance().screen == null)
+            Hands.draw(e, WorldCut.active);
+        else if (Minecraft.getInstance().screen instanceof BarberScreen) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -59,6 +87,7 @@ public final class BarberClient {
     @SubscribeEvent
     public static void disconnected(ClientPlayerNetworkEvent.LoggingOut e) {
         worn.clear();
+        WorldCut.active = null;
     }
 
     public static ModelResourceLocation model(String name) {
@@ -82,6 +111,11 @@ public final class BarberClient {
         public static void register(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(RealmBarber.SEAT.get(), NoopRenderer::new);
             e.registerBlockEntityRenderer(RealmBarber.STATION.get(), ctx -> new DummyRenderer());
+        }
+
+        @SubscribeEvent
+        public static void keys(RegisterKeyMappingsEvent e) {
+            WorldCut.keys(e);
         }
 
         @SubscribeEvent
@@ -109,7 +143,9 @@ public final class BarberClient {
                 float age,
                 float yaw,
                 float pitch) {
-            Hair h = worn.get(player.getUUID());
+            var visit = WorldCut.active;
+            boolean cutting = visit != null && player.getUUID().equals(visit.subject);
+            Hair h = cutting ? visit.hair : worn.get(player.getUUID());
             if (h == null
                     || player.isInvisible()
                     || !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) return;
@@ -117,7 +153,8 @@ public final class BarberClient {
             getParentModel().head.translateAndRotate(p);
             p.translate(0, -.25, 0);
             p.scale(1 / 16f, 1 / 16f, -1 / 16f);
-            Mesh.hair(p, buf, h, -1, 0, light);
+            if (cutting) visit.capture(p);
+            Mesh.hair(p, buf, h, cutting ? visit.lifted : -1, 0, light);
             p.popPose();
         }
     }
@@ -133,15 +170,34 @@ public final class BarberClient {
                 int overlay) {
             if (!station.getBlockState().is(RealmBarber.HEAD.get())) return;
             p.pushPose();
-            p.translate(.5, .66, .5);
+            p.translate(.5, .77, .5);
             p.mulPose(
                     Axis.YP.rotationDegrees(
                             -station.getBlockState()
                                     .getValue(BlockStateProperties.HORIZONTAL_FACING)
                                     .toYRot()));
             p.scale(1 / 16f, -1 / 16f, 1 / 16f);
-            Mesh.head(p, buf, Mesh.DUMMY, false, light);
-            Mesh.hair(p, buf, station.hair, -1, 0, light);
+            var skin = Mesh.DUMMY;
+            if (station.model != null)
+                skin =
+                        Minecraft.getInstance()
+                                .getSkinManager()
+                                .getInsecureSkin(station.model.gameProfile())
+                                .texture();
+            Mesh.head(p, buf, skin, station.model != null, light);
+            var visit = WorldCut.active;
+            boolean cutting =
+                    visit != null
+                            && visit.subject == null
+                            && visit.station.equals(station.getBlockPos());
+            if (cutting) visit.capture(p);
+            Mesh.hair(
+                    p,
+                    buf,
+                    cutting ? visit.hair : station.hair,
+                    cutting ? visit.lifted : -1,
+                    0,
+                    light);
             p.popPose();
         }
     }

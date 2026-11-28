@@ -81,7 +81,16 @@ public final class RealmBarber {
                     "clipper_guard_2",
                     "clipper_guard_3"
                 })
-            TOOLS.put(name, ITEMS.registerSimpleItem(name, new Item.Properties().stacksTo(1)));
+            TOOLS.put(
+                    name,
+                    name.startsWith("clipper_guard_")
+                            ? ITEMS.register(
+                                    name,
+                                    () ->
+                                            new ClipperGuard(
+                                                    name.charAt(name.length() - 1) - '0',
+                                                    new Item.Properties().stacksTo(1)))
+                            : ITEMS.registerSimpleItem(name, new Item.Properties().stacksTo(1)));
         TOOLS.put(
                 "hand_mirror",
                 ITEMS.register(

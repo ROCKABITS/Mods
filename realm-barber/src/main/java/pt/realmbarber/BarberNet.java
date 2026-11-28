@@ -49,7 +49,7 @@ public final class BarberNet {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var reg = event.registrar("2");
+        var reg = event.registrar("3");
         reg.playToServer(
                 Action.TYPE,
                 Action.CODEC,

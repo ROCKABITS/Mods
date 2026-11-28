@@ -17,6 +17,7 @@ import java.util.*;
 
 public final class Services {
     private enum Phase {
+        MODEL,
         QUOTE,
         INVITE,
         WORK,
@@ -113,6 +114,7 @@ public final class Services {
     private static void show(Visit v, ServerPlayer p, String mode) {
         if (p == null) return;
         var t = view(mode, v.id, v.client, v.draft);
+        t.putLong("Station", v.station.getBlockPos().asLong());
         t.putLong("Price", v.price.amount());
         t.putBoolean("Wallet", v.price.wallet());
         t.putBoolean("WalletAvailable", v.walletAvailable);
@@ -177,7 +179,10 @@ public final class Services {
         }
         Visit v = new Visit(b, client, station);
         visits.put(v.id, v);
-        show(v, b, client == null ? "work" : "quote");
+        if (client == null && b.isShiftKeyDown()) {
+            v.phase = Phase.MODEL;
+            show(v, b, "models");
+        } else show(v, b, client == null ? "work" : "quote");
     }
 
     static void act(ServerPlayer p, BarberNet.Action a) {
@@ -200,6 +205,30 @@ public final class Services {
                 show(v, v.player(v.barber), "work");
                 show(v, p, "watch");
             } else if (a.action().equals("approve") && v.phase == Phase.REVIEW) settle(v, p);
+            return;
+        }
+        if (a.action().equals("model") && v.phase == Phase.MODEL && v.client == null) {
+            net.minecraft.world.item.component.ResolvableProfile profile = null;
+            if (!a.note().equals("steve")) {
+                UUID id;
+                try {
+                    id = UUID.fromString(a.note());
+                } catch (IllegalArgumentException bad) {
+                    return;
+                }
+                var player = p.server.getPlayerList().getPlayer(id);
+                if (player == null) {
+                    feedback(p, "model_offline");
+                    return;
+                }
+                profile =
+                        new net.minecraft.world.item.component.ResolvableProfile(
+                                player.getGameProfile());
+            }
+            v.station.chooseModel(profile);
+            v.phase = Phase.WORK;
+            v.touched = v.level.getGameTime();
+            show(v, p, "work");
             return;
         }
         if (a.action().equals("quote") && v.phase == Phase.QUOTE) {
@@ -239,6 +268,7 @@ public final class Services {
         }
         switch (a.action()) {
             case "begin" -> v.newGesture = true;
+            case "guard" -> ClipperGuard.fit(p, a.value());
             case "turn" -> {
                 if (a.value() < 0 || a.value() > 3) return;
                 Direction facing = v.initialFacing;
@@ -382,6 +412,18 @@ public final class Services {
                         .chunkMap
                         .getPlayers(subject.chunkPosition(), false))
             if (p != subject) syncStyle(p, subject);
+    }
+
+    @SubscribeEvent
+    public static void chooseDummy(
+            net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if (e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
+                || !e.getEntity().isShiftKeyDown()
+                || !e.getLevel().getBlockState(e.getPos()).is(RealmBarber.HEAD.get())) return;
+        if (e.getEntity() instanceof ServerPlayer p) interact(p, e.getPos());
+        e.setCancellationResult(
+                net.minecraft.world.InteractionResult.sidedSuccess(e.getLevel().isClientSide));
+        e.setCanceled(true);
     }
 
     @SubscribeEvent

@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 
 import pt.realmbarber.*;
 
@@ -13,7 +12,8 @@ final class Mesh {
     static final ResourceLocation FIBRE = RealmBarber.id("textures/entity/hair.png");
     static final ResourceLocation CURL = RealmBarber.id("textures/entity/curls.png"),
             WAVE = RealmBarber.id("textures/entity/waves.png");
-    static final ResourceLocation DUMMY = RealmBarber.id("textures/block/training_face.png");
+    static final ResourceLocation DUMMY =
+            ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
     static final ResourceLocation CLOTH = RealmBarber.id("textures/entity/cape.png");
     static final int FULL = LightTexture.FULL_BRIGHT;
     private static final int[][] SIDES = {
@@ -98,167 +98,9 @@ final class Mesh {
             cuboid(ps, v, box(-4.13, -4.13, -4.13, 8.26, 8.26, 8.26), HAT_UV, 64, 0xffffff, light);
     }
 
-    private static final Vec3[] ROOTS = new Vec3[Hair.COUNT];
-
-    static {
-        for (int i = 0; i < ROOTS.length; i++) ROOTS[i] = makeRoot(i);
-    }
-
-    static Vec3 root(int i) {
-        return ROOTS[i];
-    }
-
-    private static Vec3 makeRoot(int i) {
-        double u = Hair.col(i) - 3.5, v = Hair.row(i) - 3.5;
-        return switch (Hair.face(i)) {
-            case Hair.FRONT -> new Vec3(u, v, 4.015);
-            case Hair.RIGHT -> new Vec3(4.015, v, -u);
-            case Hair.BACK -> new Vec3(-u, v, -4.015);
-            case Hair.LEFT -> new Vec3(-4.015, v, u);
-            default -> new Vec3(u, -4.015, v);
-        };
-    }
-
-    static final Vec3[] N = {
-        new Vec3(0, 0, 1),
-        new Vec3(1, 0, 0),
-        new Vec3(0, 0, -1),
-        new Vec3(-1, 0, 0),
-        new Vec3(0, -1, 0)
-    };
-
-    // Adjacent planes share a beveled corner where both locks still exist. When either
-    // lock is shaved the overlap disappears, including in the picking geometry.
-    private record Edge(Vec3 outward, int other) {}
-
-    private static final Edge[][] EDGES = new Edge[Hair.COUNT][];
-
-    static {
-        Vec3[] tangent = {
-            new Vec3(1, 0, 0),
-            new Vec3(0, 0, -1),
-            new Vec3(-1, 0, 0),
-            new Vec3(0, 0, 1),
-            new Vec3(1, 0, 0)
-        };
-        for (int i = 0; i < Hair.COUNT; i++) {
-            int f = Hair.face(i), c = Hair.col(i), r = Hair.row(i);
-            var edges = new java.util.ArrayList<Edge>(2);
-            Vec3 down = f == Hair.TOP ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0);
-            if (c == 0 || c == 7) addEdge(edges, i, tangent[f].scale(c == 0 ? -1 : 1));
-            if (r == 0 || r == 7) addEdge(edges, i, down.scale(r == 0 ? -1 : 1));
-            EDGES[i] = edges.toArray(Edge[]::new);
-        }
-    }
-
-    private static void addEdge(java.util.List<Edge> edges, int i, Vec3 outward) {
-        int best = -1;
-        double distance = Double.MAX_VALUE;
-        for (int j = 0; j < Hair.COUNT; j++) {
-            if (N[Hair.face(j)].dot(outward) < .9) continue;
-            double d = root(i).distanceToSqr(root(j));
-            if (d < distance) {
-                distance = d;
-                best = j;
-            }
-        }
-        if (best >= 0) edges.add(new Edge(outward, best));
-    }
-
-    private static final java.util.Map<Hair, Geometry> GEOMETRY = new java.util.WeakHashMap<>();
-
-    private static final class Geometry {
-        final Box[] body = new Box[Hair.COUNT], tips = new Box[Hair.COUNT];
-        final int[] state = new int[Hair.COUNT];
-    }
-
-    static Box strand(Hair hair, int i, boolean tip, double lift) {
-        if (lift != 0) return makeStrand(hair, i, tip, lift);
-        Geometry g = GEOMETRY.computeIfAbsent(hair, k -> new Geometry());
-        int state = 1 + hair.length(i) + 8 * hair.texture;
-        for (var edge : EDGES[i]) state = state * 9 + hair.length(edge.other);
-        if (g.state[i] != state) {
-            g.body[i] = makeStrand(hair, i, false, 0);
-            g.tips[i] = makeStrand(hair, i, true, 0);
-            g.state[i] = state;
-        }
-        return tip ? g.tips[i] : g.body[i];
-    }
-
-    private static Box makeStrand(Hair hair, int i, boolean tip, double lift) {
-        int f = Hair.face(i), length = hair.length(i);
-        Vec3 root = root(i);
-        double noise = ((i * 37 + i / 8 * 19) % 13) / 12.0;
-        double u = (Hair.col(i) - 3.5) / 3.5, v = (Hair.row(i) - 3.5) / 3.5;
-        double crown = f == Hair.TOP ? 1.12 - .32 * (u * u + v * v) : 1.0 - .055 * Hair.row(i);
-        double height =
-                length == 0
-                        ? .045
-                        : .12
-                                + length * (f == Hair.TOP ? .39 : .27) * crown
-                                + noise * (hair.texture == 1 ? .39 : .17)
-                                + lift;
-        double thickness = tip ? (hair.texture == 1 ? .76 : .91) : 1.015;
-        double start = tip ? height * .68 : 0, end = tip ? height : height * .73;
-        Vec3 centre = root.add(N[f].scale((start + end) / 2));
-        if (tip && length > 1) {
-            double bend =
-                    switch (hair.texture) {
-                        case 1 -> (noise - .5) * .58;
-                        case 2 -> Math.sin(Hair.row(i) * 1.4) * .27;
-                        default -> -.14;
-                    };
-            centre =
-                    centre.add(
-                            f == Hair.RIGHT || f == Hair.LEFT ? 0 : bend,
-                            f != Hair.TOP ? .12 : 0,
-                            f == Hair.RIGHT || f == Hair.LEFT ? bend : 0);
-        }
-        double w = f == Hair.RIGHT || f == Hair.LEFT ? end - start : thickness,
-                h = f == Hair.TOP ? end - start : thickness,
-                d = f == Hair.FRONT || f == Hair.BACK ? end - start : thickness;
-        for (var edge : EDGES[i]) {
-            if (length == 0) break;
-            double spread = Math.min(1.10, hair.length(edge.other) * .22) * (tip ? .42 : 1);
-            var delta = edge.outward.scale(spread);
-            centre = centre.add(delta.scale(.5));
-            w += Math.abs(delta.x);
-            h += Math.abs(delta.y);
-            d += Math.abs(delta.z);
-        }
-        return box(centre.x - w / 2, centre.y - h / 2, centre.z - d / 2, w, h, d);
-    }
-
     static void hair(
             PoseStack ps, MultiBufferSource out, Hair hair, int lifted, double lift, int light) {
-        var buf =
-                buffer(
-                        out,
-                        switch (hair.texture) {
-                            case 1 -> CURL;
-                            case 2 -> WAVE;
-                            default -> FIBRE;
-                        });
-        for (int i = 0; i < Hair.COUNT; i++)
-            if (Hair.active(i) && hair.length(i) > 0) {
-                double tone = .90 + ((i * 31 + i / 8 * 13) % 17) * .014;
-                cuboid(
-                        ps,
-                        buf,
-                        strand(hair, i, false, i == lifted ? lift : 0),
-                        FIBRE_UV,
-                        16,
-                        shade(hair.colour(i), tone),
-                        light);
-                cuboid(
-                        ps,
-                        buf,
-                        strand(hair, i, true, i == lifted ? lift : 0),
-                        FIBRE_UV,
-                        16,
-                        shade(hair.tipColour(i), tone * 1.09),
-                        light);
-            }
+        HairSurface.of(hair, lifted).render(ps, out, light);
     }
 
     static void cloth(PoseStack ps, MultiBufferSource buf, Box b, int rgb) {

@@ -16,17 +16,65 @@ public final class Hair {
         0xa7a29f, 0x3d9293, 0x8656aa, 0x4c609c, 0x805238, 0x5e7844, 0xb84848, 0x302b30
     };
     private final byte[] length, base, tips;
+    // Four by four detail samples in each lock keep freehand lines finer than a skin pixel.
+    public static final int DETAIL_SIZE = SIZE * 4;
+    private final int[] lines;
+    private int revision;
     public int texture;
 
+    public int revision() {
+        return revision;
+    }
+
+    public int lines(int cell) {
+        return lines[cell];
+    }
+
+    public static int detailId(int face, int x, int y) {
+        return face * DETAIL_SIZE * DETAIL_SIZE + y * DETAIL_SIZE + x;
+    }
+
+    public static int detailCell(int sample) {
+        return id(sample / 1024, sample % 32 / 4, sample % 1024 / 32 / 4);
+    }
+
+    public static int detailBit(int sample) {
+        return 1 << ((sample % 4) + 4 * (sample / 32 % 4));
+    }
+
+    private boolean draw(int sample, int width) {
+        if (sample < 0 || sample >= COUNT * 16 || width < 1 || width > 3) return false;
+        int x = sample % 32, y = sample % 1024 / 32;
+        boolean changed = false;
+        for (int dy = 1 - width; dy < width; dy++)
+            for (int dx = 1 - width; dx < width; dx++) {
+                if (dx * dx + dy * dy > (width - 1) * (width - 1)
+                        || x + dx < 0
+                        || x + dx >= 32
+                        || y + dy < 0
+                        || y + dy >= 32) continue;
+                int at = detailId(sample / 1024, x + dx, y + dy),
+                        cell = detailCell(at),
+                        bit = detailBit(at);
+                if (!active(cell) || length[cell] == 0 || (lines[cell] & bit) != 0) continue;
+                lines[cell] |= bit;
+                changed = true;
+            }
+        if (changed) revision++;
+        return changed;
+    }
+
     public Hair() {
+        lines = new int[COUNT];
         length = new byte[COUNT];
         base = new byte[COUNT];
         tips = new byte[COUNT];
         for (int i = 0; i < COUNT; i++)
-            if (active(i)) length[i] = (byte) (face(i) == TOP ? 5 : Math.max(1, 5 - row(i)));
+            if (active(i)) length[i] = (byte) (face(i) == TOP ? 5 : Math.max(3, 6 - row(i) / 2));
     }
 
     private Hair(Hair h) {
+        lines = h.lines.clone();
         length = h.length.clone();
         base = h.base.clone();
         tips = h.tips.clone();
@@ -89,10 +137,11 @@ public final class Hair {
     }
 
     public boolean apply(Stroke op, int i, int value) {
+        if (op == Stroke.DETAIL) return draw(i, value);
         if (!active(i)) return false;
         int old = length[i];
         switch (op) {
-            case CLIP -> length[i] = (byte) Math.min(old, Math.clamp(value, 0, 3) + 1);
+            case CLIP -> length[i] = (byte) Math.min(old, (1 + Math.clamp(value, 0, 3)));
             case BLEND -> {
                 int lowest = old;
                 for (int n : new int[] {i - 1, i + 1, i - 8, i + 8})
@@ -100,19 +149,28 @@ public final class Hair {
                         lowest = Math.min(lowest, length[n]);
                 length[i] = (byte) (old - lowest >= 2 ? old - 1 : old);
             }
-            case DETAIL, RAZOR -> length[i] = 0;
+            case RAZOR -> length[i] = 0;
             case SHEAR -> length[i] = (byte) Math.min(old, Math.clamp(value, 0, MAX));
-            case GROW -> length[i] = (byte) Math.min(MAX, old + 1);
+            case GROW -> {
+                if (lines[i] != 0) {
+                    lines[i] = 0;
+                } else if (old == MAX) return false;
+                length[i] = (byte) Math.min(MAX, old + 1);
+                revision++;
+                return true;
+            }
             case DYE, TIPS -> {
                 if (value < 1 || value >= COLOURS.length || old == 0) return false;
                 if (op == Stroke.TIPS) {
                     boolean changed = tips[i] != value;
                     tips[i] = (byte) value;
+                    if (changed) revision++;
                     return changed;
                 }
                 boolean changed = base[i] != value || tips[i] != 0;
                 base[i] = (byte) value;
                 tips[i] = 0;
+                if (changed) revision++;
                 return changed;
             }
             case STENCIL -> {
@@ -126,13 +184,18 @@ public final class Hair {
                         int target = id(face(i), c, r);
                         if (active(target) && length[target] != 0) {
                             length[target] = 0;
+                            lines[target] = 0;
+                            tips[target] = 0;
                             changed = true;
                         }
                     }
+                if (changed) revision++;
                 return changed;
             }
         }
         if (length[i] == 0 || length[i] < old) tips[i] = 0;
+        if (length[i] == 0) lines[i] = 0;
+        if (old != length[i]) revision++;
         return old != length[i];
     }
 
@@ -141,6 +204,7 @@ public final class Hair {
         tag.putByteArray("Length", length.clone());
         tag.putByteArray("Base", base.clone());
         tag.putByteArray("Tips", tips.clone());
+        if (Arrays.stream(lines).anyMatch(bits -> bits != 0)) tag.putIntArray("Lines", lines);
         tag.putInt("Texture", texture);
         return tag;
     }
@@ -151,6 +215,8 @@ public final class Hair {
         read(tag, "Length", h.length, MAX);
         read(tag, "Base", h.base, 16);
         read(tag, "Tips", h.tips, 16);
+        int[] design = tag.getIntArray("Lines");
+        if (design.length == COUNT) for (int i = 0; i < COUNT; i++) h.lines[i] = design[i] & 0xffff;
         return h;
     }
 
@@ -162,6 +228,7 @@ public final class Hair {
 
     public boolean same(Hair h) {
         return texture == h.texture
+                && Arrays.equals(lines, h.lines)
                 && Arrays.equals(length, h.length)
                 && Arrays.equals(base, h.base)
                 && Arrays.equals(tips, h.tips);

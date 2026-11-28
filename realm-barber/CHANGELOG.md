@@ -1,5 +1,13 @@
 # Realm Barber
 
+## 0.2.0 · Minecraft 1.21.1, NeoForge
+
+- Cut directly in the world with a gentle first-person zoom, ordinary movement, the vanilla hotbar, and the player's own Minecraft arm and sleeve models.
+- Hair follows a continuous scalp with swept, tapered locks. Existing cuts and dyes carry over. The trimmer draws freehand lines with three widths on a 32 × 32 detail grid per face. The razor shaves a broader area.
+- Fit physical guards to your clippers, lift a lock with one touch of the comb, and select from all 16 brush colours. Hold the growth tonic down to regrow hair continuously.
+- The practice head starts with Steve. Sneak and use it to practise on your own skin or an online player's skin. The head keeps the selected profile and its own haircut when picked up.
+- Redesigned the chair with channel-stitched upholstery, a hydraulic pedestal, a headrest and a footrest. Update the server and all clients together.
+
 ## 0.1.1 · Minecraft 1.21.1, NeoForge
 
 - With Realm Origins installed, barbers can quote in digital euros, down to the cent, or choose emeralds. The invitation and final review show the agreed currency and price.

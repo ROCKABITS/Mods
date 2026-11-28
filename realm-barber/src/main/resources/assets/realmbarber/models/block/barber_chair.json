@@ -1,556 +1,2704 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "metal": "minecraft:block/iron_block",
-    "black": "minecraft:block/gray_concrete",
-    "seat": "minecraft:block/red_terracotta",
-    "oak": "minecraft:block/stripped_spruce_log",
-    "wood": "minecraft:block/spruce_planks",
-    "gold": "minecraft:block/raw_gold_block",
-    "particle": "minecraft:block/spruce_planks"
+    "oxblood": "realmbarber:block/oxblood",
+    "welt": "realmbarber:block/welt",
+    "hide_seam": "realmbarber:block/hide_seam",
+    "steel": "realmbarber:block/steel",
+    "enamel": "realmbarber:block/enamel",
+    "brass": "realmbarber:block/brass",
+    "walnut": "realmbarber:block/walnut",
+    "particle": "realmbarber:block/oxblood"
   },
   "elements": [
     {
+      "name": "Non-slip sole 0",
       "from": [
-        2,
+        4.9,
         0,
-        2
+        1.4
       ],
       "to": [
-        14,
+        11.1,
+        0.45,
+        2.59
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Non-slip sole 1",
+      "from": [
+        3.12,
+        0,
+        2.59
+      ],
+      "to": [
+        12.88,
+        0.45,
+        4.37
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Non-slip sole 2",
+      "from": [
+        1.86,
+        0,
+        4.37
+      ],
+      "to": [
+        14.14,
+        0.45,
+        6.22
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Non-slip sole 3",
+      "from": [
+        1.4,
+        0,
+        6.22
+      ],
+      "to": [
+        14.6,
+        0.45,
+        9.78
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Non-slip sole 4",
+      "from": [
+        1.86,
+        0,
+        9.78
+      ],
+      "to": [
+        14.14,
+        0.45,
+        11.63
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Non-slip sole 5",
+      "from": [
+        3.12,
+        0,
+        11.63
+      ],
+      "to": [
+        12.88,
+        0.45,
+        13.41
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Non-slip sole 6",
+      "from": [
+        4.9,
+        0,
+        13.41
+      ],
+      "to": [
+        11.1,
+        0.45,
+        14.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Spun steel shell 0",
+      "from": [
+        4.95,
+        0.45,
+        1.5
+      ],
+      "to": [
+        11.05,
+        1.0,
+        2.67
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Spun steel shell 1",
+      "from": [
+        3.19,
+        0.45,
+        2.67
+      ],
+      "to": [
+        12.81,
+        1.0,
+        4.42
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Spun steel shell 2",
+      "from": [
+        1.96,
+        0.45,
+        4.42
+      ],
+      "to": [
+        14.04,
+        1.0,
+        6.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Spun steel shell 3",
+      "from": [
         1.5,
-        14
-      ],
-      "faces": {
-        "north": {
-          "texture": "#black"
-        },
-        "east": {
-          "texture": "#black"
-        },
-        "south": {
-          "texture": "#black"
-        },
-        "west": {
-          "texture": "#black"
-        },
-        "up": {
-          "texture": "#black"
-        },
-        "down": {
-          "texture": "#black"
-        }
-      }
-    },
-    {
-      "from": [
-        3,
-        1.5,
-        3
+        0.45,
+        6.25
       ],
       "to": [
-        13,
-        2.25,
-        13
+        14.5,
+        1.0,
+        9.76
       ],
       "faces": {
         "north": {
-          "texture": "#metal"
-        },
-        "east": {
-          "texture": "#metal"
+          "texture": "#steel"
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
         },
         "west": {
-          "texture": "#metal"
+          "texture": "#steel"
         },
         "up": {
-          "texture": "#metal"
+          "texture": "#steel"
         },
         "down": {
-          "texture": "#metal"
+          "texture": "#steel"
         }
       }
     },
     {
+      "name": "Spun steel shell 4",
       "from": [
-        6,
-        2,
-        6
+        1.96,
+        0.45,
+        9.76
       ],
       "to": [
-        10,
-        6,
-        10
+        14.04,
+        1.0,
+        11.57
       ],
       "faces": {
         "north": {
-          "texture": "#black"
-        },
-        "east": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "south": {
-          "texture": "#black"
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
         },
         "west": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "up": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "down": {
-          "texture": "#black"
+          "texture": "#steel"
         }
       }
     },
     {
+      "name": "Spun steel shell 5",
       "from": [
-        5,
-        5,
-        5
+        3.19,
+        0.45,
+        11.57
       ],
       "to": [
-        11,
-        6.2,
-        11
+        12.81,
+        1.0,
+        13.33
       ],
       "faces": {
         "north": {
-          "texture": "#metal"
-        },
-        "east": {
-          "texture": "#metal"
+          "texture": "#steel"
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
         },
         "west": {
-          "texture": "#metal"
+          "texture": "#steel"
         },
         "up": {
-          "texture": "#metal"
+          "texture": "#steel"
         },
         "down": {
-          "texture": "#metal"
+          "texture": "#steel"
         }
       }
     },
     {
+      "name": "Spun steel shell 6",
       "from": [
-        2,
-        6,
-        3
+        4.95,
+        0.45,
+        13.33
       ],
       "to": [
-        14,
-        7,
-        13
+        11.05,
+        1.0,
+        14.5
       ],
       "faces": {
         "north": {
-          "texture": "#black"
-        },
-        "east": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "south": {
-          "texture": "#black"
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
         },
         "west": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "up": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "down": {
-          "texture": "#black"
+          "texture": "#steel"
         }
       }
     },
     {
+      "name": "Recessed enamel 0",
       "from": [
-        2,
-        7,
-        3
-      ],
-      "to": [
-        14,
-        9,
-        13
-      ],
-      "faces": {
-        "north": {
-          "texture": "#seat"
-        },
-        "east": {
-          "texture": "#seat"
-        },
-        "south": {
-          "texture": "#seat"
-        },
-        "west": {
-          "texture": "#seat"
-        },
-        "up": {
-          "texture": "#seat"
-        },
-        "down": {
-          "texture": "#seat"
-        }
-      }
-    },
-    {
-      "from": [
-        2,
-        8,
-        12
-      ],
-      "to": [
-        14,
-        16,
-        14
-      ],
-      "faces": {
-        "north": {
-          "texture": "#seat"
-        },
-        "east": {
-          "texture": "#seat"
-        },
-        "south": {
-          "texture": "#seat"
-        },
-        "west": {
-          "texture": "#seat"
-        },
-        "up": {
-          "texture": "#seat"
-        },
-        "down": {
-          "texture": "#seat"
-        }
-      }
-    },
-    {
-      "from": [
-        4,
-        11,
-        14
-      ],
-      "to": [
-        12,
-        14,
-        15
-      ],
-      "faces": {
-        "north": {
-          "texture": "#black"
-        },
-        "east": {
-          "texture": "#black"
-        },
-        "south": {
-          "texture": "#black"
-        },
-        "west": {
-          "texture": "#black"
-        },
-        "up": {
-          "texture": "#black"
-        },
-        "down": {
-          "texture": "#black"
-        }
-      }
-    },
-    {
-      "from": [
-        6,
-        14,
-        12
-      ],
-      "to": [
-        10,
-        17,
-        13
-      ],
-      "faces": {
-        "north": {
-          "texture": "#metal"
-        },
-        "east": {
-          "texture": "#metal"
-        },
-        "south": {
-          "texture": "#metal"
-        },
-        "west": {
-          "texture": "#metal"
-        },
-        "up": {
-          "texture": "#metal"
-        },
-        "down": {
-          "texture": "#metal"
-        }
-      }
-    },
-    {
-      "from": [
-        4,
-        16,
-        11
-      ],
-      "to": [
-        12,
-        18,
-        14
-      ],
-      "faces": {
-        "north": {
-          "texture": "#seat"
-        },
-        "east": {
-          "texture": "#seat"
-        },
-        "south": {
-          "texture": "#seat"
-        },
-        "west": {
-          "texture": "#seat"
-        },
-        "up": {
-          "texture": "#seat"
-        },
-        "down": {
-          "texture": "#seat"
-        }
-      }
-    },
-    {
-      "from": [
+        5.34,
         1,
-        8,
-        5
+        2.35
       ],
       "to": [
-        2,
-        11,
-        7
+        10.66,
+        1.55,
+        3.37
       ],
       "faces": {
         "north": {
-          "texture": "#metal"
-        },
-        "east": {
-          "texture": "#metal"
+          "texture": "#enamel"
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
         },
         "west": {
-          "texture": "#metal"
+          "texture": "#enamel"
         },
         "up": {
-          "texture": "#metal"
+          "texture": "#enamel"
         },
         "down": {
-          "texture": "#metal"
+          "texture": "#enamel"
         }
       }
     },
     {
+      "name": "Recessed enamel 1",
       "from": [
+        3.82,
+        1,
+        3.37
+      ],
+      "to": [
+        12.18,
+        1.55,
+        4.89
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Recessed enamel 2",
+      "from": [
+        2.75,
+        1,
+        4.89
+      ],
+      "to": [
+        13.25,
+        1.55,
+        6.47
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Recessed enamel 3",
+      "from": [
+        2.35,
+        1,
+        6.47
+      ],
+      "to": [
+        13.65,
+        1.55,
+        9.53
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Recessed enamel 4",
+      "from": [
+        2.75,
+        1,
+        9.53
+      ],
+      "to": [
+        13.25,
+        1.55,
+        11.11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Recessed enamel 5",
+      "from": [
+        3.82,
+        1,
+        11.11
+      ],
+      "to": [
+        12.18,
+        1.55,
+        12.63
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Recessed enamel 6",
+      "from": [
+        5.34,
+        1,
+        12.63
+      ],
+      "to": [
+        10.66,
+        1.55,
+        13.65
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Hydraulic housing 0",
+      "from": [
+        6.94,
+        1.55,
+        5.75
+      ],
+      "to": [
+        9.06,
+        3.6,
+        6.16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Hydraulic housing 1",
+      "from": [
+        6.33,
+        1.55,
+        6.16
+      ],
+      "to": [
+        9.66,
+        3.6,
+        6.76
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Hydraulic housing 2",
+      "from": [
+        5.91,
+        1.55,
+        6.76
+      ],
+      "to": [
+        10.09,
+        3.6,
+        7.39
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Hydraulic housing 3",
+      "from": [
+        5.75,
+        1.55,
+        7.39
+      ],
+      "to": [
+        10.25,
+        3.6,
+        8.61
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Hydraulic housing 4",
+      "from": [
+        5.91,
+        1.55,
+        8.61
+      ],
+      "to": [
+        10.09,
+        3.6,
+        9.24
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Hydraulic housing 5",
+      "from": [
+        6.33,
+        1.55,
+        9.24
+      ],
+      "to": [
+        9.66,
+        3.6,
+        9.85
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Hydraulic housing 6",
+      "from": [
+        6.94,
+        1.55,
+        9.85
+      ],
+      "to": [
+        9.06,
+        3.6,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Brass gland 0",
+      "from": [
+        7.0,
+        3.6,
+        5.88
+      ],
+      "to": [
+        9.0,
+        4.03,
+        6.26
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "Brass gland 1",
+      "from": [
+        6.43,
+        3.6,
+        6.26
+      ],
+      "to": [
+        9.57,
+        4.03,
+        6.83
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "Brass gland 2",
+      "from": [
+        6.03,
+        3.6,
+        6.83
+      ],
+      "to": [
+        9.97,
+        4.03,
+        7.43
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "Brass gland 3",
+      "from": [
+        5.88,
+        3.6,
+        7.43
+      ],
+      "to": [
+        10.12,
+        4.03,
+        8.57
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "Brass gland 4",
+      "from": [
+        6.03,
+        3.6,
+        8.57
+      ],
+      "to": [
+        9.97,
+        4.03,
+        9.17
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "Brass gland 5",
+      "from": [
+        6.43,
+        3.6,
+        9.17
+      ],
+      "to": [
+        9.57,
+        4.03,
+        9.74
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "Brass gland 6",
+      "from": [
+        7.0,
+        3.6,
+        9.74
+      ],
+      "to": [
+        9.0,
+        4.03,
+        10.12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "Piston 0",
+      "from": [
+        7.31,
+        4.03,
+        6.54
+      ],
+      "to": [
+        8.69,
+        5.88,
+        6.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Piston 1",
+      "from": [
+        6.92,
+        4.03,
+        6.8
+      ],
+      "to": [
+        9.08,
+        5.88,
+        7.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Piston 2",
+      "from": [
+        6.64,
+        4.03,
+        7.2
+      ],
+      "to": [
+        9.36,
+        5.88,
+        7.61
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Piston 3",
+      "from": [
+        6.54,
+        4.03,
+        7.61
+      ],
+      "to": [
+        9.46,
+        5.88,
+        8.39
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Piston 4",
+      "from": [
+        6.64,
+        4.03,
+        8.39
+      ],
+      "to": [
+        9.36,
+        5.88,
+        8.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Piston 5",
+      "from": [
+        6.92,
+        4.03,
+        8.8
+      ],
+      "to": [
+        9.08,
+        5.88,
+        9.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Piston 6",
+      "from": [
+        7.31,
+        4.03,
+        9.2
+      ],
+      "to": [
+        8.69,
+        5.88,
+        9.46
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Pump linkage",
+      "from": [
+        9.2,
+        2.1,
+        7.5
+      ],
+      "to": [
+        13.4,
+        2.6,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Foot pump",
+      "from": [
+        12.8,
+        2.1,
+        6.4
+      ],
+      "to": [
+        14.1,
+        2.55,
+        9.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Seat carriage",
+      "from": [
+        2,
+        5.75,
+        3
+      ],
+      "to": [
         14,
+        6.6,
+        13.9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Seat welting",
+      "from": [
+        1.78,
+        6.6,
+        2.85
+      ],
+      "to": [
+        14.22,
+        6.96,
+        14.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#welt"
+        },
+        "south": {
+          "texture": "#welt"
+        },
+        "east": {
+          "texture": "#welt"
+        },
+        "west": {
+          "texture": "#welt"
+        },
+        "up": {
+          "texture": "#welt"
+        },
+        "down": {
+          "texture": "#welt"
+        }
+      }
+    },
+    {
+      "name": "Seat bolster",
+      "from": [
+        1.9,
+        6.96,
+        2.95
+      ],
+      "to": [
+        14.1,
+        8.72,
+        14.03
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oxblood"
+        },
+        "south": {
+          "texture": "#oxblood"
+        },
+        "east": {
+          "texture": "#oxblood"
+        },
+        "west": {
+          "texture": "#oxblood"
+        },
+        "up": {
+          "texture": "#oxblood"
+        },
+        "down": {
+          "texture": "#oxblood"
+        }
+      }
+    },
+    {
+      "name": "Inset seat",
+      "from": [
+        2.75,
+        8.72,
+        3.65
+      ],
+      "to": [
+        13.25,
+        8.92,
+        13.15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oxblood"
+        },
+        "south": {
+          "texture": "#oxblood"
+        },
+        "east": {
+          "texture": "#oxblood"
+        },
+        "west": {
+          "texture": "#oxblood"
+        },
+        "up": {
+          "texture": "#oxblood"
+        },
+        "down": {
+          "texture": "#oxblood"
+        }
+      }
+    },
+    {
+      "name": "Back shell",
+      "from": [
+        2.0,
+        7.5,
+        12.77
+      ],
+      "to": [
+        14.0,
+        16.15,
+        14.15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#walnut"
+        },
+        "south": {
+          "texture": "#walnut"
+        },
+        "east": {
+          "texture": "#walnut"
+        },
+        "west": {
+          "texture": "#walnut"
+        },
+        "up": {
+          "texture": "#walnut"
+        },
+        "down": {
+          "texture": "#walnut"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Back piping",
+      "from": [
+        1.78,
+        7.65,
+        12.53
+      ],
+      "to": [
+        14.22,
+        16.45,
+        13.59
+      ],
+      "faces": {
+        "north": {
+          "texture": "#welt"
+        },
+        "south": {
+          "texture": "#welt"
+        },
+        "east": {
+          "texture": "#welt"
+        },
+        "west": {
+          "texture": "#welt"
+        },
+        "up": {
+          "texture": "#welt"
+        },
+        "down": {
+          "texture": "#welt"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Stitched back channels",
+      "from": [
+        1.95,
+        7.73,
+        12.35
+      ],
+      "to": [
+        14.05,
+        16.31,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#hide_seam"
+        },
+        "south": {
+          "texture": "#hide_seam"
+        },
+        "east": {
+          "texture": "#hide_seam"
+        },
+        "west": {
+          "texture": "#hide_seam"
+        },
+        "up": {
+          "texture": "#hide_seam"
+        },
+        "down": {
+          "texture": "#hide_seam"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Fluted back 1",
+      "from": [
+        2.03,
         8,
-        5
+        11.92
       ],
       "to": [
-        15,
-        11,
-        7
+        4.35,
+        16.18,
+        12.53
       ],
       "faces": {
         "north": {
-          "texture": "#metal"
-        },
-        "east": {
-          "texture": "#metal"
+          "texture": "#oxblood"
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#oxblood"
+        },
+        "east": {
+          "texture": "#oxblood"
         },
         "west": {
-          "texture": "#metal"
+          "texture": "#oxblood"
         },
         "up": {
-          "texture": "#metal"
+          "texture": "#oxblood"
         },
         "down": {
-          "texture": "#metal"
+          "texture": "#oxblood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Fluted back 2",
+      "from": [
+        4.43,
+        8,
+        11.92
+      ],
+      "to": [
+        6.75,
+        16.18,
+        12.53
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oxblood"
+        },
+        "south": {
+          "texture": "#oxblood"
+        },
+        "east": {
+          "texture": "#oxblood"
+        },
+        "west": {
+          "texture": "#oxblood"
+        },
+        "up": {
+          "texture": "#oxblood"
+        },
+        "down": {
+          "texture": "#oxblood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Fluted back 3",
+      "from": [
+        6.83,
+        8,
+        11.92
+      ],
+      "to": [
+        9.15,
+        16.18,
+        12.53
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oxblood"
+        },
+        "south": {
+          "texture": "#oxblood"
+        },
+        "east": {
+          "texture": "#oxblood"
+        },
+        "west": {
+          "texture": "#oxblood"
+        },
+        "up": {
+          "texture": "#oxblood"
+        },
+        "down": {
+          "texture": "#oxblood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Fluted back 4",
+      "from": [
+        9.229999999999999,
+        8,
+        11.92
+      ],
+      "to": [
+        11.55,
+        16.18,
+        12.53
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oxblood"
+        },
+        "south": {
+          "texture": "#oxblood"
+        },
+        "east": {
+          "texture": "#oxblood"
+        },
+        "west": {
+          "texture": "#oxblood"
+        },
+        "up": {
+          "texture": "#oxblood"
+        },
+        "down": {
+          "texture": "#oxblood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Fluted back 5",
+      "from": [
+        11.629999999999999,
+        8,
+        11.92
+      ],
+      "to": [
+        13.95,
+        16.18,
+        12.53
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oxblood"
+        },
+        "south": {
+          "texture": "#oxblood"
+        },
+        "east": {
+          "texture": "#oxblood"
+        },
+        "west": {
+          "texture": "#oxblood"
+        },
+        "up": {
+          "texture": "#oxblood"
+        },
+        "down": {
+          "texture": "#oxblood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Head rest stem",
+      "from": [
+        6.8,
+        15.5,
+        13.02
+      ],
+      "to": [
+        7.32,
+        18.65,
+        13.53
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Head rest stem",
+      "from": [
+        8.65,
+        15.5,
+        13.02
+      ],
+      "to": [
+        9.17,
+        18.65,
+        13.53
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Head roll",
+      "from": [
+        4.1,
+        17.9,
+        11.97
+      ],
+      "to": [
+        11.9,
+        20.24,
+        14.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oxblood"
+        },
+        "south": {
+          "texture": "#oxblood"
+        },
+        "east": {
+          "texture": "#oxblood"
+        },
+        "west": {
+          "texture": "#oxblood"
+        },
+        "up": {
+          "texture": "#oxblood"
+        },
+        "down": {
+          "texture": "#oxblood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          13.1
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Chromed arm support",
+      "from": [
+        1.0,
+        6.53,
+        5.35
+      ],
+      "to": [
+        1.69,
+        11.68,
+        6.13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
         }
       }
     },
     {
+      "name": "Chromed arm support",
       "from": [
-        0.7,
-        10.8,
-        3
+        1.0,
+        6.53,
+        11.65
       ],
       "to": [
-        2.5,
-        12,
-        13
+        1.69,
+        11.68,
+        12.43
       ],
       "faces": {
         "north": {
-          "texture": "#black"
-        },
-        "east": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "south": {
-          "texture": "#black"
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
         },
         "west": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "up": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "down": {
-          "texture": "#black"
+          "texture": "#steel"
         }
       }
     },
     {
+      "name": "Armrest brightwork",
       "from": [
-        13.5,
-        10.8,
-        3
+        0.6199999999999999,
+        11.35,
+        4.05
       ],
       "to": [
-        15.3,
-        12,
-        13
+        2.44,
+        11.78,
+        13.19
       ],
       "faces": {
         "north": {
-          "texture": "#black"
-        },
-        "east": {
-          "texture": "#black"
+          "texture": "#brass"
         },
         "south": {
-          "texture": "#black"
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
         },
         "west": {
-          "texture": "#black"
+          "texture": "#brass"
         },
         "up": {
-          "texture": "#black"
+          "texture": "#brass"
         },
         "down": {
-          "texture": "#black"
+          "texture": "#brass"
         }
       }
     },
     {
+      "name": "Arm cap",
       "from": [
-        4,
-        3,
-        2
+        0.5399999999999999,
+        11.78,
+        3.92
       ],
       "to": [
-        5,
-        7,
-        4
+        2.53,
+        12.61,
+        13.29
       ],
       "faces": {
         "north": {
-          "texture": "#metal"
-        },
-        "east": {
-          "texture": "#metal"
+          "texture": "#enamel"
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
         },
         "west": {
-          "texture": "#metal"
+          "texture": "#enamel"
         },
         "up": {
-          "texture": "#metal"
+          "texture": "#enamel"
         },
         "down": {
-          "texture": "#metal"
+          "texture": "#enamel"
         }
       }
     },
     {
+      "name": "Chromed arm support",
       "from": [
-        11,
-        3,
-        2
+        14.0,
+        6.53,
+        5.35
       ],
       "to": [
-        12,
-        7,
-        4
+        14.69,
+        11.68,
+        6.13
       ],
       "faces": {
         "north": {
-          "texture": "#metal"
-        },
-        "east": {
-          "texture": "#metal"
+          "texture": "#steel"
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
         },
         "west": {
-          "texture": "#metal"
+          "texture": "#steel"
         },
         "up": {
-          "texture": "#metal"
+          "texture": "#steel"
         },
         "down": {
-          "texture": "#metal"
+          "texture": "#steel"
         }
       }
     },
     {
+      "name": "Chromed arm support",
       "from": [
-        3,
-        2,
-        0
+        14.0,
+        6.53,
+        11.65
       ],
       "to": [
-        13,
-        3,
-        4
+        14.69,
+        11.68,
+        12.43
       ],
       "faces": {
         "north": {
-          "texture": "#black"
-        },
-        "east": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "south": {
-          "texture": "#black"
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
         },
         "west": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "up": {
-          "texture": "#black"
+          "texture": "#steel"
         },
         "down": {
-          "texture": "#black"
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Armrest brightwork",
+      "from": [
+        13.620000000000001,
+        11.35,
+        4.05
+      ],
+      "to": [
+        15.440000000000001,
+        11.78,
+        13.19
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "Arm cap",
+      "from": [
+        13.540000000000001,
+        11.78,
+        3.92
+      ],
+      "to": [
+        15.530000000000001,
+        12.61,
+        13.29
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Footrest hanger",
+      "from": [
+        4.0,
+        2.76,
+        1.57
+      ],
+      "to": [
+        4.59,
+        6.29,
+        2.23
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      },
+      "rotation": {
+        "origin": [
+          4.0,
+          6.29,
+          2.23
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Footrest hanger",
+      "from": [
+        11.3,
+        2.76,
+        1.57
+      ],
+      "to": [
+        11.89,
+        6.29,
+        2.23
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      },
+      "rotation": {
+        "origin": [
+          11.3,
+          6.29,
+          2.23
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "name": "Footrest heel",
+      "from": [
+        2.7,
+        2.56,
+        -0.71
+      ],
+      "to": [
+        13.3,
+        3.22,
+        2.03
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Tread 0",
+      "from": [
+        3.05,
+        3.22,
+        -0.52
+      ],
+      "to": [
+        3.86,
+        3.39,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Tread 1",
+      "from": [
+        4.35,
+        3.22,
+        -0.52
+      ],
+      "to": [
+        5.16,
+        3.39,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Tread 2",
+      "from": [
+        5.65,
+        3.22,
+        -0.52
+      ],
+      "to": [
+        6.460000000000001,
+        3.39,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Tread 3",
+      "from": [
+        6.95,
+        3.22,
+        -0.52
+      ],
+      "to": [
+        7.76,
+        3.39,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Tread 4",
+      "from": [
+        8.25,
+        3.22,
+        -0.52
+      ],
+      "to": [
+        9.06,
+        3.39,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Tread 5",
+      "from": [
+        9.55,
+        3.22,
+        -0.52
+      ],
+      "to": [
+        10.360000000000001,
+        3.39,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Tread 6",
+      "from": [
+        10.850000000000001,
+        3.22,
+        -0.52
+      ],
+      "to": [
+        11.660000000000002,
+        3.39,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
+        }
+      }
+    },
+    {
+      "name": "Tread 7",
+      "from": [
+        12.149999999999999,
+        3.22,
+        -0.52
+      ],
+      "to": [
+        12.959999999999999,
+        3.39,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#enamel"
+        },
+        "south": {
+          "texture": "#enamel"
+        },
+        "east": {
+          "texture": "#enamel"
+        },
+        "west": {
+          "texture": "#enamel"
+        },
+        "up": {
+          "texture": "#enamel"
+        },
+        "down": {
+          "texture": "#enamel"
         }
       }
     }
