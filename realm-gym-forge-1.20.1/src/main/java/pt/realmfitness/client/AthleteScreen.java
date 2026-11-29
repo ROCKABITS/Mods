@@ -128,7 +128,7 @@ public final class AthleteScreen extends Screen {
             menu(right()-65,attributesTop(),65,"back",Kind.SECONDARY,()->{detail=null;rebuildWidgets();});
             return;
         }
-        var attributes=Exercise.values();
+        var attributes=Exercise.attributes();
         int rows=Math.min(profileRows(),attributes.length);
         profileScroll=pt.realmfitness.domain.FitnessMath.clamp(profileScroll,0,Math.max(0,attributes.length-rows));
         for(int i=0;i<rows;i++){
@@ -248,7 +248,7 @@ public final class AthleteScreen extends Screen {
         int left=x+12, top=body(), pw=portraitWidth(), ph=bottom()-top-8;
         panel(g,left,top,pw,ph,SHEET);
         label(g,str(data,"name"),left+9,top+10,pw-18,TEXT);
-        int level=Arrays.stream(Exercise.values()).mapToInt(this::level).sum();
+        int level=Arrays.stream(Exercise.attributes()).mapToInt(this::level).sum();
         label(g,text("athlete_level",level),left+9,top+25,pw-18,LABEL);
         if(minecraft.player!=null){
             int size=Math.max(12,Math.min(pw/3,(ph-108)*9/20));
@@ -279,7 +279,7 @@ public final class AthleteScreen extends Screen {
         String[] labels={"menu.level","menu.bonus","menu.fatigue"};
         for(int i=0;i<labels.length;i++)rightAligned(g,text(labels[i]),right()-6-(2-i)*statWidth,top,LABEL);
         panel(g,left,top+14,right()-left,1,RULE);
-        Exercise[] attributes=Exercise.values();
+        Exercise[] attributes=Exercise.attributes();
         int visible=Math.min(profileRows(),attributes.length-profileScroll);
         for(int i=0;i<visible;i++){
             Exercise e=attributes[i+profileScroll];
@@ -374,7 +374,7 @@ public final class AthleteScreen extends Screen {
             for(int n=0;n<28;n++){int bx=x+14+n%14*cell,yy=by+20+n/14*cell;g.fill(bx,yy,bx+cell-3,yy+cell-3,days.contains(today-27+n)?ACTION:SHEET);}
             int chartY=by+28+cell*2;label(g,text("attribute_progress"),x+14,chartY,w-28,MUTED);
             int cw=(w-28)/6,maxH=Math.max(12,bottom()-chartY-34);
-            for(var e:Exercise.values()){int bh=(int)(maxH*level(e)/20.0),bx=x+14+e.ordinal()*cw;g.fill(bx,chartY+18+maxH-bh,bx+cw-6,chartY+18+maxH,ACCENT);label(g,exercise(e),bx,chartY+21+maxH,cw-5,MUTED);}
+            for(var e:Exercise.attributes()){int bh=(int)(maxH*level(e)/20.0),bx=x+14+e.ordinal()*cw;g.fill(bx,chartY+18+maxH-bh,bx+cw-6,chartY+18+maxH,ACCENT);label(g,exercise(e),bx,chartY+21+maxH,cw-5,MUTED);}
             return;
         }
         var entries=array(data,journal.equals("records")?"records":"history");int row=h<300?24:33,visible=Math.max(1,(bottom()-by-8)/row);scroll=pt.realmfitness.domain.FitnessMath.clamp(scroll,0,Math.max(0,entries.size()-visible));
@@ -397,7 +397,7 @@ public final class AthleteScreen extends Screen {
         int change=(int)Math.signum(dy);
         if(page.equals("profile")){
             if(detail!=null||mx<profileLeft()||my<attributesTop())return false;
-            profileScroll=pt.realmfitness.domain.FitnessMath.clamp(profileScroll-change,0,Math.max(0,Exercise.values().length-profileRows()));
+            profileScroll=pt.realmfitness.domain.FitnessMath.clamp(profileScroll-change,0,Math.max(0,Exercise.attributes().length-profileRows()));
             rebuildWidgets();
         }else if(page.equals("routines")&&mx>=routineSeparator()){
             stepScroll=Math.max(0,stepScroll-change);

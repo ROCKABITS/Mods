@@ -2,8 +2,8 @@
 
 Adiciona este ficheiro ao mesmo projeto **Realm Gym**, mantendo a edição NeoForge disponível.
 
-- **Nome do ficheiro:** Realm Gym 0.7.2 Beta — Forge 1.20.1
-- **Upload:** `realm-gym-0.7.2-forge-1.20.1.jar`, em [mod-pronto](../mod-pronto/realm-gym-0.7.2-forge-1.20.1.jar)
+- **Nome do ficheiro:** Realm Gym 0.7.4 Beta — Forge 1.20.1
+- **Upload:** `realm-gym-0.7.4-forge-1.20.1.jar`, em [mod-pronto](../mod-pronto) após a validação e publicação pelo workflow Forge 1.20.1
 - **Tipo:** Beta
 - **Minecraft:** 1.20.1
 - **Mod loader:** Forge
@@ -12,10 +12,8 @@ Adiciona este ficheiro ao mesmo projeto **Realm Gym**, mantendo a edição NeoFo
 - **Dependências obrigatórias adicionais:** nenhuma
 - **Licença:** All Rights Reserved
 
-## Changelog — 0.7.2
+## Changelog — 0.7.4
 
-- A second player can right-click an occupied bench to stand behind it and act as a spotter. Leave enough room behind the bench for the second player.
-- If the bar stalls, the lifter can press **W** when prompted to call for help. The spotter presses **Space** before the repetition ends to catch the bar.
-- Assisted repetitions are shown in the set summary and training history. They give no credit as valid repetitions. Sets with assistance are excluded from leaderboard and personal record rankings.
-- The spotter can press **Shift** to leave while the lifter continues. The spotter dismounts when the set ends or the bench is removed.
-- Update Realm Gym on the server and every client to play together.
+- Added leg press and cable triceps pushdowns with their own recipes, animated models and minigames.
+- Leg press shares leg progression with squats. Cable triceps shares strength progression with bench press. Loads and records are tracked by machine.
+- Update the server and every client to the same Forge 1.20.1 build.
