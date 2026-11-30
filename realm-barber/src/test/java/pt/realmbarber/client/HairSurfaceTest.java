@@ -3,11 +3,15 @@ package pt.realmbarber.client;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
 import net.minecraft.world.phys.Vec3;
 
 import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Proxy;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import pt.realmbarber.Hair;
 
@@ -26,6 +30,39 @@ class HairSurfaceTest {
             assertEquals(i, hit.cell());
             assertEquals(i, Hair.detailCell(hit.fine()));
         }
+    }
+
+    @Test
+    void trimmerClosesTheGrooveAndJoinsCutsAcrossTheCrown() {
+        var hair = new Hair();
+        int crown = Hair.detailId(Hair.TOP, 13, 31);
+        int forehead = Hair.detailId(Hair.FRONT, 13, 0);
+        int original = renderedQuads(hair);
+
+        assertTrue(hair.apply(Hair.Stroke.DETAIL, crown, 1));
+        int singleCut = renderedQuads(hair);
+        // Replace the old scalp quad and four flyaway quads with 16 patches and four walls.
+        assertEquals(original - 5 + 16 + 4, singleCut);
+
+        assertTrue(hair.apply(Hair.Stroke.DETAIL, forehead, 1));
+        // Each cut keeps three walls because the two recessed patches meet along the fourth edge.
+        assertEquals(original - 10 + 32 + 6, renderedQuads(Hair.load(hair.save())));
+    }
+
+    private static int renderedQuads(Hair hair) {
+        var vertices = new AtomicInteger();
+        var sink =
+                (VertexConsumer)
+                        Proxy.newProxyInstance(
+                                VertexConsumer.class.getClassLoader(),
+                                new Class<?>[] {VertexConsumer.class},
+                                (proxy, method, args) -> {
+                                    if (method.getName().equals("addVertex")) vertices.incrementAndGet();
+                                    return proxy;
+                                });
+        HairSurface.of(hair, -1).emit(new PoseStack().last(), sink, 0);
+        assertEquals(0, vertices.get() % 4);
+        return vertices.get() / 4;
     }
 
     @Test

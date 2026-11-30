@@ -9,12 +9,15 @@ import net.minecraft.resources.ResourceLocation;
 import pt.realmbarber.*;
 
 final class Mesh {
-    static final ResourceLocation FIBRE = RealmBarber.id("textures/entity/hair.png");
-    static final ResourceLocation CURL = RealmBarber.id("textures/entity/curls.png"),
-            WAVE = RealmBarber.id("textures/entity/waves.png");
+    static final ResourceLocation FIBRE =
+            ResourceLocation.fromNamespaceAndPath(RealmBarber.ID, "textures/entity/hair.png");
+    static final ResourceLocation CURL =
+            ResourceLocation.fromNamespaceAndPath(RealmBarber.ID, "textures/entity/curls.png"),
+            WAVE = ResourceLocation.fromNamespaceAndPath(RealmBarber.ID, "textures/entity/waves.png");
     static final ResourceLocation DUMMY =
             ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
-    static final ResourceLocation CLOTH = RealmBarber.id("textures/entity/cape.png");
+    static final ResourceLocation CLOTH =
+            ResourceLocation.fromNamespaceAndPath(RealmBarber.ID, "textures/entity/cape.png");
     static final int FULL = LightTexture.FULL_BRIGHT;
     private static final int[][] SIDES = {
         {4, 5, 7, 6}, {1, 0, 2, 3}, {0, 4, 6, 2}, {5, 1, 3, 7}, {0, 1, 5, 4}, {6, 7, 3, 2}
