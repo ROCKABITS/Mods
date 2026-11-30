@@ -1,0 +1,15 @@
+Realm Barber sound recordings
+
+clipper_pass.ogg — Hair Clippers wav by mickdow
+https://freesound.org/people/mickdow/sounds/592226/
+
+trimmer_pass.ogg — Electric razor 1 - Korg CM-300 by Sadiquecat
+https://freesound.org/people/Sadiquecat/sounds/689928/
+
+shear_pass.ogg — Scissors / cutting / hair cutting by Breviceps
+https://freesound.org/people/Breviceps/sounds/445965/
+
+All three recordings are available under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Excerpts were trimmed, filtered, faded, downmixed to mono and converted to Ogg Vorbis.

@@ -25,6 +25,7 @@ public final class Services {
     }
 
     private static final Map<UUID, Visit> visits = new HashMap<>();
+    private static final Map<UUID, Integer> libraryTicks = new HashMap<>();
     private static final UUID MIRROR = new UUID(0, 0);
 
     private static final class Visit {
@@ -187,6 +188,10 @@ public final class Services {
 
     static void act(ServerPlayer p, BarberNet.Action a) {
         Visit v = visits.get(a.session());
+        if (a.action().startsWith("lib_")) {
+            libraryAction(p, a, v);
+            return;
+        }
         if (v == null || !v.involves(p.getUUID())) return;
         if (!v.valid()) {
             end(v, "cancelled");
@@ -333,6 +338,90 @@ public final class Services {
         }
     }
 
+    private static void libraryAction(ServerPlayer player, BarberNet.Action action, Visit visit) {
+        UUID id = player.getUUID();
+        if (player.isSpectator() || !player.isAlive()) return;
+        if (visit != null) {
+            if (!visit.barber.equals(id) || visit.phase != Phase.WORK || !visit.valid()) return;
+        } else if (!MIRROR.equals(action.session())
+                || visits.values().stream().anyMatch(v -> v.involves(id))) return;
+        int now = player.server.getTickCount();
+        if (Objects.equals(libraryTicks.put(id, now), now)) return;
+        if (visit != null) visit.touched = visit.level.getGameTime();
+
+        var book = StyleBook.get(player.server);
+        var library = book.library;
+        Hair current = visit == null ? book.styles.get(id) : visit.draft;
+        String notice = "";
+        CutLibrary.Cut selected = null, lookup = null;
+        switch (action.action()) {
+            case "lib_open" -> {}
+            case "lib_save" -> {
+                String name = action.note().strip();
+                if (current == null) notice = "no_cut";
+                else if (!CutLibrary.validName(name)) notice = "name_invalid";
+                else if (library.full(id)) notice = "full";
+                else {
+                    selected = library.save(id, name, current);
+                    book.setDirty();
+                    notice = "saved_notice";
+                }
+            }
+            case "lib_lookup" -> {
+                lookup = library.find(action.note());
+                if (lookup == null) notice = "unknown";
+            }
+            case "lib_import" -> {
+                lookup = library.find(action.note());
+                if (lookup == null) notice = "unknown";
+                else if (library.contains(id, lookup)) notice = "already_saved";
+                else if (!library.collect(id, lookup)) notice = "full";
+                else {
+                    book.setDirty();
+                    notice = "imported";
+                }
+            }
+            case "lib_remove" -> {
+                var cut = library.find(action.note());
+                if (cut != null && library.remove(id, cut)) {
+                    book.setDirty();
+                    notice = "removed";
+                }
+            }
+            case "lib_apply" -> {
+                var cut = action.value() == 0 ? library.find(action.note()) : null;
+                Hair replacement = action.value() == 1
+                        ? HairPreset.find(action.note()) : cut == null ? null : cut.hair();
+                if (replacement == null) notice = "unknown";
+                else if (visit == null) {
+                    book.styles.put(id, replacement);
+                    book.setDirty();
+                    publish(player);
+                    current = replacement;
+                    notice = "equipped";
+                } else {
+                    visit.newGesture = true;
+                    visit.snapshot();
+                    visit.draft = replacement;
+                    visit.watchDirty = true;
+                    show(visit, player, "sync");
+                    current = replacement;
+                    notice = "applied";
+                }
+            }
+            default -> { return; }
+        }
+
+        var tag = view("library", action.session(), visit == null ? id : visit.client, current);
+        var entries = new net.minecraft.nbt.ListTag();
+        library.list(id).forEach(cut -> entries.add(cut.tag()));
+        tag.put("Cuts", entries);
+        if (selected != null) tag.putString("Selected", selected.key());
+        if (lookup != null) tag.put("Lookup", lookup.tag());
+        tag.putString("Notice", notice);
+        BarberNet.send(player, tag);
+    }
+
     private static void settle(Visit v, ServerPlayer client) {
         ServerPlayer b = v.player(v.barber);
         if (b == null) return;
@@ -456,6 +545,7 @@ public final class Services {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        libraryTicks.remove(e.getEntity().getUUID());
         for (var v : List.copyOf(visits.values()))
             if (v.involves(e.getEntity().getUUID())) end(v, "cancelled");
     }
@@ -483,5 +573,6 @@ public final class Services {
     @SubscribeEvent
     public static void stop(ServerStoppedEvent e) {
         visits.clear();
+        libraryTicks.clear();
     }
 }

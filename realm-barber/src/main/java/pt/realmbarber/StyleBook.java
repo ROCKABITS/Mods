@@ -9,6 +9,7 @@ import java.util.*;
 
 final class StyleBook extends SavedData {
     final Map<UUID, Hair> styles = new HashMap<>();
+    final CutLibrary library = new CutLibrary();
 
     static StyleBook get(MinecraftServer server) {
         return server.overworld()
@@ -23,6 +24,7 @@ final class StyleBook extends SavedData {
             var e = (CompoundTag) entry;
             if (e.hasUUID("Id")) b.styles.put(e.getUUID("Id"), Hair.load(e));
         }
+        b.library.load(tag);
         return b;
     }
 
@@ -36,6 +38,7 @@ final class StyleBook extends SavedData {
                     list.add(t);
                 });
         tag.put("Clients", list);
+        library.save(tag);
         return tag;
     }
 }

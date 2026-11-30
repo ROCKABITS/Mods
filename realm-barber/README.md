@@ -1,12 +1,24 @@
-# Realm Barber 0.2.1
+# Realm Barber 0.3.0
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.2.1-neoforge-1.21.1.jar) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.3.0-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.3.0-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
 
 [Ver a cadeira no jogo](../media/realm-barber/0.2.0/cadeira.jpg)
+
+## Biblioteca de cortes
+
+Abre a biblioteca no **espelho de mão** ou no editor de cortes.
+
+- Em **Cortes prontos**, podes rodar a pré-visualização e escolher um Clássico, Rapado à máquina, Degradé, Bob ondulado ou Caracóis compridos.
+- Em **Cortes guardados**, dá um nome ao corte atual e guarda-o. Cada corte guardado tem um código de 12 caracteres que podes copiar. A biblioteca tem espaço para 24 cortes por jogador.
+- Em **Introduzir código**, cola o código de outro jogador do mesmo mundo ou servidor. Podes guardar uma cópia, equipar o corte diretamente no espelho ou aplicá-lo ao rascunho no editor.
+
+A coleção, os códigos e o corte equipado são guardados no mundo. Um código continua válido enquanto o corte estiver guardado na biblioteca de pelo menos um jogador.
+
+As gravações reais do clipper, trimmer e tesoura têm licença CC0. [Créditos de áudio](src/main/resources/assets/realmbarber/sound-credits.txt)
 
 ## Experimentar sozinho
 

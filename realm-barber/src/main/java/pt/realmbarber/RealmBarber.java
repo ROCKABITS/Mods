@@ -33,14 +33,16 @@ public final class RealmBarber {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ID);
     private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS =
             DeferredRegister.create(Registries.SOUND_EVENT, ID);
-    public static final DeferredHolder<
-                    net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent>
-            BUZZ =
-                    SOUNDS.register(
-                            "clipper_pass",
-                            () ->
-                                    net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
-                                            id("clipper_pass")));
+    public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent>
+            CLIPPER_SOUND = sound("clipper_pass"),
+            TRIMMER_SOUND = sound("trimmer_pass"),
+            SHEAR_SOUND = sound("shear_pass");
+
+    private static DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> sound(
+            String name) {
+        return SOUNDS.register(name, () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(name)));
+    }
+
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     public static final DeferredBlock<Station> HEAD =

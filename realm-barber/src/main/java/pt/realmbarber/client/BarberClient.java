@@ -31,6 +31,11 @@ public final class BarberClient {
     public static void receive(CompoundTag data) {
         var mc = Minecraft.getInstance();
         String mode = data.getString("Mode");
+        if (mode.equals("library")) {
+            if (mc.screen instanceof LibraryScreen screen && screen.token.equals(data.getUUID("Session")))
+                screen.update(data);
+            return;
+        }
         if (mode.equals("style")) {
             worn.put(data.getUUID("Subject"), Hair.load(data.getCompound("Hair")));
             return;
@@ -57,7 +62,8 @@ public final class BarberClient {
                 return;
             }
             WorldCut.active = null;
-            if (mc.screen instanceof CutScreen) mc.setScreen(null);
+            if (mc.screen instanceof CutScreen || mc.screen instanceof LibraryScreen)
+                mc.setScreen(null);
             if (mode.equals("close")) return;
         }
         if (mc.screen instanceof BarberScreen s && s.token.equals(data.getUUID("Session"))) {
@@ -77,13 +83,15 @@ public final class BarberClient {
         if (WorldCut.active != null && Minecraft.getInstance().screen == null)
             Hands.draw(e, WorldCut.active);
         else if (Minecraft.getInstance().screen instanceof BarberScreen
-                || Minecraft.getInstance().screen instanceof CutScreen) e.setCanceled(true);
+                || Minecraft.getInstance().screen instanceof CutScreen
+                || Minecraft.getInstance().screen instanceof LibraryScreen) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void vanillaHud(RenderGuiEvent.Pre e) {
         if (Minecraft.getInstance().screen instanceof BarberScreen
-                || Minecraft.getInstance().screen instanceof CutScreen) e.setCanceled(true);
+                || Minecraft.getInstance().screen instanceof CutScreen
+                || Minecraft.getInstance().screen instanceof LibraryScreen) e.setCanceled(true);
     }
 
     @SubscribeEvent

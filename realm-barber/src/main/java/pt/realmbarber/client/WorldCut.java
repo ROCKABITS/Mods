@@ -281,15 +281,13 @@ public final class WorldCut {
                             .toArray();
             BarberNet.send(token, "cut", op.ordinal() << 8 | setting, ids, "");
         }
-        if (!batch.isEmpty() && mc.player.tickCount - lastSound >= 3) {
+        if (!batch.isEmpty() && mc.player.tickCount - lastSound >= 5) {
             lastSound = mc.player.tickCount;
             switch (op) {
-                case CLIP, DETAIL, BLEND, STENCIL ->
-                        mc.player.playSound(
-                                RealmBarber.BUZZ.get(),
-                                .24f,
-                                op == Hair.Stroke.DETAIL ? 1.19f : 1f);
-                case SHEAR, RAZOR -> mc.player.playSound(SoundEvents.SHEEP_SHEAR, .3f, 1.25f);
+                case CLIP, BLEND -> mc.player.playSound(RealmBarber.CLIPPER_SOUND.get(), .65f, 1f);
+                case DETAIL, STENCIL -> mc.player.playSound(RealmBarber.TRIMMER_SOUND.get(), .65f, 1f);
+                case SHEAR -> mc.player.playSound(RealmBarber.SHEAR_SOUND.get(), .6f, 1f);
+                case RAZOR -> mc.player.playSound(SoundEvents.SHEEP_SHEAR, .2f, 1.25f);
                 case GROW -> mc.player.playSound(SoundEvents.BOTTLE_FILL, .13f, 1.55f);
                 default -> {}
             }

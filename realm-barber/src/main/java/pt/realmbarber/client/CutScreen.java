@@ -156,6 +156,12 @@ final class CutScreen extends Screen {
                 -1,
                 false,
                 () -> submit("finish"));
+        var library = tr("library.title");
+        control(6, 6, font.width(library) + 12, library, library, ItemStack.EMPTY, -1, false,
+                () -> {
+                    endStroke();
+                    minecraft.setScreen(new LibraryScreen(this, visit.token, visit));
+                });
         if (settings) addSettings();
     }
 

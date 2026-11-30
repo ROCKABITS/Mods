@@ -67,6 +67,11 @@ public final class BarberScreen extends Screen {
         rebuildWidgets();
     }
 
+    void updateMirror(CompoundTag data) {
+        hasHair = data.contains("Hair", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        hair = Hair.load(data.getCompound("Hair"));
+    }
+
     private Component error = Component.empty();
 
     private boolean booking() {
@@ -147,7 +152,11 @@ public final class BarberScreen extends Screen {
                     Button.builder(tr(primary), b -> primary())
                             .bounds(width - w - 6, height - 22, w, 17)
                             .build());
-        if (!mode.equals("mirror"))
+        if (mode.equals("mirror"))
+            addRenderableWidget(Button.builder(tr("library.title"),
+                            b -> minecraft.setScreen(new LibraryScreen(this, token, null)))
+                    .bounds(6, height - 22, Math.min(115, width / 2 - 8), 17).build());
+        else
             addRenderableWidget(
                     Button.builder(tr("cancel"), b -> onClose())
                             .bounds(6, height - 22, Math.min(72, w), 17)

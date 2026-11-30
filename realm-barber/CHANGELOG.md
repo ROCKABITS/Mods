@@ -1,5 +1,13 @@
 # Realm Barber
 
+## 0.3.0 · Minecraft 1.21.1, NeoForge
+
+- Added recorded sounds for hair clippers, detail trimmers and scissors.
+- Open the cut library from a hand mirror or the cutting studio. Preview five ready-made hairstyles, save named cuts and copy their share codes.
+- Enter a code from another player in the same world to save a copy or use the hairstyle straight away. Using a style in the cutting studio applies it to the draft for the usual review.
+- Closed the gaps around trimmer lines so fine cuts retain the hair’s volume.
+- Update the server and all clients together.
+
 ## 0.2.1 · Minecraft 1.21.1, NeoForge
 
 - The cutting screen now opens with a single compact toolbar. Rotate the head, cut directly under the cursor, or open the active tool’s guards, widths and dye swatches. Press G to alternate with in-world cutting.

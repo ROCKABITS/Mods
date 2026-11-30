@@ -1,1 +1,20 @@
-{"clipper_pass":{"sounds":["realmbarber:clipper_pass"],"subtitle":"subtitles.realmbarber.clip"}}
+{
+  "clipper_pass": {
+    "sounds": [
+      "realmbarber:clipper_pass"
+    ],
+    "subtitle": "subtitles.realmbarber.clip"
+  },
+  "trimmer_pass": {
+    "sounds": [
+      "realmbarber:trimmer_pass"
+    ],
+    "subtitle": "subtitles.realmbarber.trim"
+  },
+  "shear_pass": {
+    "sounds": [
+      "realmbarber:shear_pass"
+    ],
+    "subtitle": "subtitles.realmbarber.shear"
+  }
+}
