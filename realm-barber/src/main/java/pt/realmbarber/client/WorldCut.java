@@ -58,7 +58,9 @@ public final class WorldCut {
         return HairSurface.of(hair, lifted, liftRadius);
     }
 
-    private int previous = -1, growTick, lastSound = -10;
+    private final CutAudio audio = new CutAudio();
+    private int previous = -1, growTick;
+    private boolean ending;
     boolean drawing, alternate;
     private boolean pressing, showHelp;
     String studioTool;
@@ -165,11 +167,15 @@ public final class WorldCut {
     }
 
     void command(String name, int val) {
+        if (name.equals("finish") || name.equals("cancel")) {
+            ending = true;
+            audio.select("");
+        }
         BarberNet.send(token, name, val, new int[0], "");
     }
 
     private void lift(HairSurface.Hit hit) {
-        if (hit == null) return;
+        if (hit == null || hair.length(hit.cell()) == 0) return;
         lifted = hit.cell();
         liftRadius = tool().equals("barber_comb") ? radius() : sizes.getOrDefault("barber_comb", 0);
         mc.player.playSound(SoundEvents.WOOL_HIT, .27f, 1.35f);
@@ -222,6 +228,7 @@ public final class WorldCut {
     }
 
     void pass(HairSurface.Hit hit) {
+        if (ending) return;
         if (hit == null) {
             previous = -1;
             return;
@@ -281,17 +288,12 @@ public final class WorldCut {
                             .toArray();
             BarberNet.send(token, "cut", op.ordinal() << 8 | setting, ids, "");
         }
-        if (!batch.isEmpty() && mc.player.tickCount - lastSound >= 5) {
-            lastSound = mc.player.tickCount;
-            switch (op) {
-                case CLIP, BLEND -> mc.player.playSound(RealmBarber.CLIPPER_SOUND.get(), .65f, 1f);
-                case DETAIL, STENCIL -> mc.player.playSound(RealmBarber.TRIMMER_SOUND.get(), .65f, 1f);
-                case SHEAR -> mc.player.playSound(RealmBarber.SHEAR_SOUND.get(), .6f, 1f);
-                case RAZOR -> mc.player.playSound(SoundEvents.SHEEP_SHEAR, .2f, 1.25f);
-                case GROW -> mc.player.playSound(SoundEvents.BOTTLE_FILL, .13f, 1.55f);
-                default -> {}
-            }
-        }
+        if (!batch.isEmpty()) audio.contact(mc.player, op);
+    }
+
+    static void clear() {
+        if (active != null) active.audio.select("");
+        active = null;
     }
 
     private void apply(Hair.Stroke op, int cell, int setting, List<Integer> batch) {
@@ -301,11 +303,16 @@ public final class WorldCut {
     }
 
     private static boolean playing() {
-        return active != null && mc.screen == null && mc.player != null;
+        return active != null && !active.ending && mc.screen == null && mc.player != null;
     }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
+        if (active != null) {
+            boolean toolActive = !active.ending && mc.player != null
+                    && (mc.screen == null || mc.screen instanceof CutScreen);
+            active.audio.select(toolActive ? active.tool() : "");
+        }
         if (!playing()) {
             if (active != null && !(mc.screen instanceof CutScreen)) {
                 active.stop();

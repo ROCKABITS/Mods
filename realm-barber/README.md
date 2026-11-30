@@ -1,8 +1,8 @@
-# Realm Barber 0.3.0
+# Realm Barber 0.3.1
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.3.0-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.3.0-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.3.1-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.3.1-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
 
@@ -18,7 +18,7 @@ Abre a biblioteca no **espelho de mão** ou no editor de cortes.
 
 A coleção, os códigos e o corte equipado são guardados no mundo. Um código continua válido enquanto o corte estiver guardado na biblioteca de pelo menos um jogador.
 
-As gravações reais do clipper, trimmer e tesoura têm licença CC0. [Créditos de áudio](src/main/resources/assets/realmbarber/sound-credits.txt)
+A máquina de cortar e o trimmer têm um som de motor em vazio enquanto estão selecionados durante o corte. As gravações de contacto tocam apenas quando uma passada altera o cabelo. A tesoura e a navalha têm o seu próprio som de corte. [Créditos de áudio](src/main/resources/assets/realmbarber/sound-credits.txt)
 
 ## Experimentar sozinho
 

@@ -34,9 +34,12 @@ public final class RealmBarber {
     private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS =
             DeferredRegister.create(Registries.SOUND_EVENT, ID);
     public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent>
+            CLIPPER_IDLE = sound("clipper_idle"),
+            TRIMMER_IDLE = sound("trimmer_idle"),
             CLIPPER_SOUND = sound("clipper_pass"),
             TRIMMER_SOUND = sound("trimmer_pass"),
-            SHEAR_SOUND = sound("shear_pass");
+            SHEAR_SOUND = sound("shear_pass"),
+            RAZOR_SOUND = sound("razor_pass");
 
     private static DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> sound(
             String name) {

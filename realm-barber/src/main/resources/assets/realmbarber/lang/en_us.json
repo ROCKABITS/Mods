@@ -50,7 +50,7 @@
   "barber.mode.dye": "Dye lock",
   "barber.mode.tips": "Dye tips",
   "barber.mode.grow": "Grow a lock",
-  "subtitles.realmbarber.clip": "Clippers buzz",
+  "subtitles.realmbarber.clip": "Clippers cut hair",
   "barber.wallet": "Wallet (€)",
   "barber.emeralds": "Emeralds",
   "barber.switch_currency": "Switch payment method",
@@ -125,6 +125,9 @@
   "barber.library.equipped": "Cut equipped",
   "barber.library.applied": "Cut applied to draft",
   "barber.library.copied": "Code copied",
-  "subtitles.realmbarber.trim": "Trimmer buzzes",
-  "subtitles.realmbarber.shear": "Scissors snip"
+  "subtitles.realmbarber.trim": "Trimmer cuts hair",
+  "subtitles.realmbarber.shear": "Scissors snip",
+  "subtitles.realmbarber.clip_idle": "Clippers hum",
+  "subtitles.realmbarber.trim_idle": "Trimmer hums",
+  "subtitles.realmbarber.razor": "Razor shaves"
 }

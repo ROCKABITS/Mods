@@ -1,5 +1,10 @@
 # Realm Barber
 
+## 0.3.1 · Minecraft 1.21.1, NeoForge
+
+- Hair clippers and the detail trimmer now hum while selected during a haircut. Separate recordings play when a pass actually cuts hair.
+- Scissors and the folding razor play their own cutting sounds on contact. Switching tools or leaving the haircut stops the motor loop.
+
 ## 0.3.0 · Minecraft 1.21.1, NeoForge
 
 - Added recorded sounds for hair clippers, detail trimmers and scissors.

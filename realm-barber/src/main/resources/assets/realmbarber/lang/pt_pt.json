@@ -50,7 +50,7 @@
   "barber.mode.dye": "Pintar madeixa",
   "barber.mode.tips": "Pintar pontas",
   "barber.mode.grow": "Alongar madeixa",
-  "subtitles.realmbarber.clip": "Máquina a aparar",
+  "subtitles.realmbarber.clip": "Máquina a cortar cabelo",
   "barber.wallet": "Carteira (€)",
   "barber.emeralds": "Esmeraldas",
   "barber.switch_currency": "Mudar a forma de pagamento",
@@ -125,6 +125,9 @@
   "barber.library.equipped": "Corte equipado",
   "barber.library.applied": "Corte aplicado",
   "barber.library.copied": "Código copiado",
-  "subtitles.realmbarber.trim": "Máquina de contornos a vibrar",
-  "subtitles.realmbarber.shear": "Tesoura a cortar"
+  "subtitles.realmbarber.trim": "Trimmer a aparar",
+  "subtitles.realmbarber.shear": "Tesoura a cortar",
+  "subtitles.realmbarber.clip_idle": "Máquina a vibrar",
+  "subtitles.realmbarber.trim_idle": "Trimmer a vibrar",
+  "subtitles.realmbarber.razor": "Navalha a rapar"
 }

@@ -16,5 +16,23 @@
       "realmbarber:shear_pass"
     ],
     "subtitle": "subtitles.realmbarber.shear"
+  },
+  "clipper_idle": {
+    "sounds": [
+      "realmbarber:clipper_idle"
+    ],
+    "subtitle": "subtitles.realmbarber.clip_idle"
+  },
+  "trimmer_idle": {
+    "sounds": [
+      "realmbarber:trimmer_idle"
+    ],
+    "subtitle": "subtitles.realmbarber.trim_idle"
+  },
+  "razor_pass": {
+    "sounds": [
+      "realmbarber:razor_pass"
+    ],
+    "subtitle": "subtitles.realmbarber.razor"
   }
 }

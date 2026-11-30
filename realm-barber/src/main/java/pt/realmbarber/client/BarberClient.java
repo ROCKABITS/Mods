@@ -51,6 +51,7 @@ public final class BarberClient {
             return;
         }
         if (mode.equals("work")) {
+            WorldCut.clear();
             WorldCut.active = new WorldCut(data);
             mc.setScreen(new CutScreen(WorldCut.active));
             return;
@@ -61,7 +62,7 @@ public final class BarberClient {
                 edit.hair = Hair.load(data.getCompound("Hair"));
                 return;
             }
-            WorldCut.active = null;
+            WorldCut.clear();
             if (mc.screen instanceof CutScreen || mc.screen instanceof LibraryScreen)
                 mc.setScreen(null);
             if (mode.equals("close")) return;
@@ -97,7 +98,7 @@ public final class BarberClient {
     @SubscribeEvent
     public static void disconnected(ClientPlayerNetworkEvent.LoggingOut e) {
         worn.clear();
-        WorldCut.active = null;
+        WorldCut.clear();
     }
 
     public static ModelResourceLocation model(String name) {
