@@ -10,6 +10,8 @@ Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trab
 
 ## Biblioteca de cortes
 
+![Os cinco cortes prontos do Realm Barber de frente e a três quartos: Clássico, Rapado à máquina, Degradé, Bob ondulado e Caracóis compridos](../media/realm-barber/0.3.2/cortes-prontos.png)
+
 Abre a biblioteca no **espelho de mão** ou no editor de cortes.
 
 - Em **Cortes prontos**, podes rodar a pré-visualização e escolher um Clássico, Rapado à máquina, Degradé, Bob ondulado ou Caracóis compridos.
