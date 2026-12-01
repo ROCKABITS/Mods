@@ -73,6 +73,7 @@ public final class WorldCut {
     private final Matrix4f inverse = new Matrix4f();
     private Vec3 cameraAtPose;
     private HairSurface.Fall fall;
+    private HairMotion.Sway sway = HairMotion.Sway.STILL;
     private long poseTime;
     private static long lastZoomFrame;
     private static double zoomAmount;
@@ -118,8 +119,9 @@ public final class WorldCut {
         if (!request.isBlank()) mc.player.displayClientMessage(Component.literal(request), true);
     }
 
-    void capture(PoseStack p, HairSurface.Fall fall) {
+    void capture(PoseStack p, HairSurface.Fall fall, HairMotion.Sway sway) {
         this.fall = fall;
+        this.sway = sway;
         p.last().pose().invert(inverse);
         cameraAtPose = mc.gameRenderer.getMainCamera().getPosition();
         poseTime = System.nanoTime();
@@ -140,7 +142,7 @@ public final class WorldCut {
         var ray = inverse.transformDirection(dir.toVector3f());
         double scale = ray.length();
         if (scale == 0) return null;
-        var hit = surface().pick(new Vec3(origin), new Vec3(ray.normalize()), fall);
+        var hit = surface().pick(new Vec3(origin), new Vec3(ray.normalize()), fall, sway);
         if (hit == null || hit.distance() / scale > mc.player.blockInteractionRange()) return null;
         var end = eye.add(dir.scale(hit.distance() / scale));
         var wall =

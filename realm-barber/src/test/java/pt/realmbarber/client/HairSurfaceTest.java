@@ -84,6 +84,26 @@ class HairSurfaceTest {
     }
 
     @Test
+    void crosshairFollowsTheSwingingTipWithoutMovingItBelowTheFeet() {
+        var hair = new Hair();
+        int cell = Hair.id(Hair.FRONT, 4, 6);
+        for (int n = 0; n < Hair.MAX; n++) hair.apply(Hair.Stroke.GROW, cell, 0);
+        var mesh = HairSurface.of(hair, -1);
+        var sway = new HairMotion.Sway(new Vec3(3, 0, 0), 0, 0);
+        var fall = HairSurface.Fall.STANDING;
+        var forward = new Vec3(0, 0, -1);
+        var originalTip = new Vec3(.55, 27.75, 32);
+        var swungTip = originalTip.add(3, 0, 0);
+
+        assertNotNull(mesh.pick(originalTip, forward));
+        assertNull(mesh.pick(originalTip, forward, fall, sway));
+        var hit = mesh.pick(swungTip, forward, fall, sway);
+        assertNotNull(hit);
+        assertEquals(cell, hit.cell());
+        assertNull(mesh.pick(swungTip.add(0, .30, 0), forward, fall, sway));
+    }
+
+    @Test
     void lookingDownAndCrouchingUseTheActualWorldFootPlane() {
         var pose = new PoseStack();
         double cameraY = 81.6, feetY = 80;

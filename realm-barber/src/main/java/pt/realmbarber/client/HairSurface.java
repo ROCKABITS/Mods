@@ -344,7 +344,17 @@ final class HairSurface {
 
     private record Panel(int cell, Vec3[] corners, Quad quad) {}
 
-    private record DrapedSection(int first, int end, AABB bounds) {}
+    private record DrapedSection(int first, int end, AABB bounds, Lock lock) {
+        Vec3 offset(Fall fall, HairMotion.Sway sway) {
+            if (sway == HairMotion.Sway.STILL) return Vec3.ZERO;
+            return sway.offset(lock.rim, lock.across.cross(DOWN), fall.down,
+                    lock.reach, lock.shortDrop, Hair.Form.thickness(lock.form));
+        }
+    }
+
+    boolean hasFallingHair() {
+        return !longLocks.isEmpty();
+    }
 
     private void drape(Fall fall) {
         if (longLocks.isEmpty() || fall.equals(lastFall)) return;
@@ -357,7 +367,7 @@ final class HairSurface {
             if (lock.form == 0) drapeLoose(lock, fall);
             else drapeStyled(lock, tip);
             var bounds = new AABB(lock.start, tip).minmax(new AABB(lock.rim, lock.rim)).inflate(.65);
-            sections.add(new DrapedSection(first, panels.size(), bounds));
+            sections.add(new DrapedSection(first, panels.size(), bounds, lock));
         }
     }
 
@@ -511,6 +521,10 @@ final class HairSurface {
     }
 
     void render(PoseStack p, MultiBufferSource out, int light, Fall fall) {
+        render(p, out, light, fall, HairMotion.Sway.STILL);
+    }
+
+    void render(PoseStack p, MultiBufferSource out, int light, Fall fall, HairMotion.Sway sway) {
         drape(fall);
         var b =
                 Mesh.buffer(
@@ -521,19 +535,34 @@ final class HairSurface {
                             case 3 -> Mesh.CURL;
                             default -> Mesh.FIBRE;
                         });
-        emit(p.last(), b, light);
+        emit(p.last(), b, light, fall, sway);
     }
 
     void emit(PoseStack.Pose pose, VertexConsumer b, int light) {
-        for (Quad q : quads) draw(pose, b, q, light);
-        for (Panel panel : panels) draw(pose, b, panel.quad, light);
+        emit(pose, b, light, Fall.STANDING, HairMotion.Sway.STILL);
     }
 
-    private static void draw(PoseStack.Pose pose, VertexConsumer b, Quad q, int light) {
-        vertex(pose, b, q.a, q.normal, q.u, q.v, q.root, light);
-        vertex(pose, b, q.b, q.normal, q.U, q.v, q.root, light);
-        vertex(pose, b, q.c, q.normal, q.U, q.V, q.tip, light);
-        vertex(pose, b, q.d, q.normal, q.u, q.V, q.tip, light);
+    private void emit(PoseStack.Pose pose, VertexConsumer b, int light, Fall fall,
+                      HairMotion.Sway sway) {
+        for (Quad q : quads) draw(pose, b, q, light, Vec3.ZERO);
+        for (var section : sections) {
+            Vec3 offset = section.offset(fall, sway);
+            for (int i = section.first; i < section.end; i++)
+                draw(pose, b, panels.get(i).quad, light, offset);
+        }
+    }
+
+    // Keep roots in place and let the free end take most of the movement.
+    private static double bend(float along) {
+        return along * along;
+    }
+
+    private static void draw(PoseStack.Pose pose, VertexConsumer b, Quad q, int light, Vec3 offset) {
+        double near = bend(q.v), far = bend(q.V);
+        vertex(pose, b, q.a, q.normal, q.u, q.v, q.root, light, offset, near);
+        vertex(pose, b, q.b, q.normal, q.U, q.v, q.root, light, offset, near);
+        vertex(pose, b, q.c, q.normal, q.U, q.V, q.tip, light, offset, far);
+        vertex(pose, b, q.d, q.normal, q.u, q.V, q.tip, light, offset, far);
     }
 
     private static void vertex(
@@ -544,8 +573,11 @@ final class HairSurface {
             float u,
             float t,
             int rgb,
-            int light) {
-        b.addVertex(p, (float) v.x, (float) v.y, (float) v.z)
+            int light,
+            Vec3 offset,
+            double weight) {
+        b.addVertex(p, (float) (v.x + offset.x * weight), (float) (v.y + offset.y * weight),
+                        (float) (v.z + offset.z * weight))
                 .setColor(0xff000000 | rgb)
                 .setUv(u, t)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
@@ -560,6 +592,10 @@ final class HairSurface {
     }
 
     Hit pick(Vec3 eye, Vec3 dir, Fall fall) {
+        return pick(eye, dir, fall, HairMotion.Sway.STILL);
+    }
+
+    Hit pick(Vec3 eye, Vec3 dir, Fall fall, HairMotion.Sway sway) {
         drape(fall);
         double nearest = Double.POSITIVE_INFINITY;
         Vec3 end = eye.add(dir.scale(160));
@@ -576,10 +612,12 @@ final class HairSurface {
                 }
             }
         for (var section : sections) {
-            if (!section.bounds.contains(eye) && section.bounds.clip(eye, end).isEmpty()) continue;
+            Vec3 offset = section.offset(fall, sway);
+            var bounds = offset == Vec3.ZERO ? section.bounds : section.bounds.expandTowards(offset);
+            if (!bounds.contains(eye) && bounds.clip(eye, end).isEmpty()) continue;
             for (int i = section.first; i < section.end; i++) {
                 var panel = panels.get(i);
-                var h = intersect(panel.cell, panel.corners, eye, dir, nearest);
+                var h = intersect(panel.cell, movedCorners(panel, offset), eye, dir, nearest);
                 if (h != null) {
                     result = h;
                     nearest = h.distance;
@@ -587,6 +625,13 @@ final class HairSurface {
             }
         }
         return result;
+    }
+
+    private static Vec3[] movedCorners(Panel panel, Vec3 offset) {
+        if (offset == Vec3.ZERO) return panel.corners;
+        Quad q = panel.quad;
+        Vec3 near = offset.scale(bend(q.v)), far = offset.scale(bend(q.V));
+        return new Vec3[] {q.a.add(near), q.b.add(near), q.c.add(far), q.d.add(far)};
     }
 
     private static Hit intersect(int i, Vec3[] q, Vec3 eye, Vec3 dir, double nearest) {

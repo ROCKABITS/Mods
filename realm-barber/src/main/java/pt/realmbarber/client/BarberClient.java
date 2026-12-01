@@ -5,6 +5,8 @@ import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -27,6 +29,7 @@ import java.util.*;
 @EventBusSubscriber(modid = RealmBarber.ID, value = Dist.CLIENT)
 public final class BarberClient {
     private static final Map<UUID, Hair> worn = new HashMap<>();
+    private static final Map<AbstractClientPlayer, HairMotion> motion = new WeakHashMap<>();
 
     public static void receive(CompoundTag data) {
         var mc = Minecraft.getInstance();
@@ -98,7 +101,23 @@ public final class BarberClient {
     @SubscribeEvent
     public static void disconnected(ClientPlayerNetworkEvent.LoggingOut e) {
         worn.clear();
+        motion.clear();
         WorldCut.clear();
+    }
+
+    @SubscribeEvent
+    public static void sampleHairMotion(ClientTickEvent.Post e) {
+        var mc = Minecraft.getInstance();
+        var level = mc.level;
+        if (level == null) return;
+        var visit = WorldCut.active;
+        for (var player : level.players()) {
+            UUID id = player.getUUID();
+            if (!worn.containsKey(id) && (visit == null || !id.equals(visit.subject))) continue;
+            var inertia = motion.computeIfAbsent(player, key -> new HairMotion());
+            float yaw = player == mc.player ? player.getYRot() : player.getYHeadRot();
+            inertia.sample(player.tickCount, player.position(), yaw, player.getXRot());
+        }
     }
 
     public static ModelResourceLocation model(String name) {
@@ -164,20 +183,21 @@ public final class BarberClient {
             getParentModel().head.translateAndRotate(p);
             p.translate(0, -.25, 0);
             p.scale(1 / 16f, 1 / 16f, -1 / 16f);
-            var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-            var fall =
-                    Minecraft.getInstance().screen
-                                    instanceof
-                                    net.minecraft.client.gui.screens.inventory.InventoryScreen
-                            ? HairSurface.Fall.STANDING
-                            : HairSurface.Fall.atWorldFloor(
-                                    p,
-                                    camera.getPosition().y,
-                                    player.getPosition(partial).y
-                                            + player.getBoundingBox().minY
-                                            - player.getY());
-            if (cutting) visit.capture(p, fall);
-            (cutting ? visit.surface() : HairSurface.of(h, -1)).render(p, buf, light, fall);
+            var surface = cutting ? visit.surface() : HairSurface.of(h, -1);
+            var mc = Minecraft.getInstance();
+            boolean inventory = mc.screen instanceof InventoryScreen
+                    || mc.screen instanceof CreativeModeInventoryScreen;
+            var camera = mc.gameRenderer.getMainCamera();
+            var fall = inventory ? HairSurface.Fall.STANDING : HairSurface.Fall.atWorldFloor(
+                    p, camera.getPosition().y, player.getPosition(partial).y
+                            + player.getBoundingBox().minY - player.getY());
+            var sway = HairMotion.Sway.STILL;
+            var inertia = motion.get(player);
+            if (!inventory && surface.hasFallingHair() && inertia != null) {
+                sway = inertia.sway(p, partial, walk, amount);
+            }
+            if (cutting) visit.capture(p, fall, sway);
+            surface.render(p, buf, light, fall, sway);
             p.popPose();
         }
     }
@@ -214,7 +234,7 @@ public final class BarberClient {
                             && visit.subject == null
                             && visit.station.equals(station.getBlockPos());
             var fall = new HairSurface.Fall(new net.minecraft.world.phys.Vec3(0, 1, 0), .77 * 16);
-            if (cutting) visit.capture(p, fall);
+            if (cutting) visit.capture(p, fall, HairMotion.Sway.STILL);
             (cutting ? visit.surface() : HairSurface.of(station.hair, -1))
                     .render(p, buf, light, fall);
             p.popPose();

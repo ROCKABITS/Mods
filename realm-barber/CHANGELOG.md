@@ -1,5 +1,9 @@
 # Realm Barber
 
+## 0.4.1 · Minecraft 1.21.1, NeoForge
+
+- Long hair, locs, braids and twists sway as players move and turn their heads. Thin and long locks swing farther, then settle when the player stops.
+
 ## 0.4.0 · Minecraft 1.21.1, NeoForge
 
 - Choose straight, wavy, curly or coily hair in the comb settings. Drag the comb to form or loosen locs, braids and twists. Each style has three thicknesses.
