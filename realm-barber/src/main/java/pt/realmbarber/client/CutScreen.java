@@ -162,6 +162,11 @@ final class CutScreen extends Screen {
                     endStroke();
                     minecraft.setScreen(new LibraryScreen(this, visit.token, visit));
                 });
+        var mirror = visit.mirrorLabel();
+        int mirrorWidth = font.width(mirror) + 12;
+        control(width - mirrorWidth - 6, 6, mirrorWidth,
+                tr("mirror.control", WorldCut.MIRROR.getTranslatedKeyMessage(), mirror),
+                mirror, ItemStack.EMPTY, -1, visit.mirrored, this::toggleMirror);
         if (settings) addSettings();
     }
 
@@ -316,6 +321,12 @@ final class CutScreen extends Screen {
         visit.command("undo", 0);
     }
 
+    private void toggleMirror() {
+        held = false;
+        visit.toggleMirror();
+        rebuildWidgets();
+    }
+
     private void submit(String action) {
         if (!waiting) {
             endStroke();
@@ -437,6 +448,7 @@ final class CutScreen extends Screen {
             toggleHelp();
             return true;
         }
+        if (WorldCut.MIRROR.matches(key, scan)) return true;
         if (WorldCut.SIZE.matches(key, scan) && !visit.tool().isEmpty()) {
             endStroke();
             visit.setRadius((visit.radius() + 1) % 3);
@@ -467,6 +479,15 @@ final class CutScreen extends Screen {
         }
         endStroke();
         return true;
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scan, int mods) {
+        if (!waiting && WorldCut.MIRROR.matches(key, scan)) {
+            toggleMirror();
+            return true;
+        }
+        return super.keyReleased(key, scan, mods);
     }
 
     private void renderHead(GuiGraphics g) {

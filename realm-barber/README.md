@@ -1,8 +1,8 @@
-# Realm Barber 0.3.2
+# Realm Barber 0.3.3
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.3.2-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.3.2-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.3.3-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.3.3-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
 
@@ -42,6 +42,8 @@ A máquina de cortar e o trimmer têm um som de motor em vazio enquanto estão s
 | Tónico de crescimento | Mantém o botão esquerdo premido. O cabelo cresce por etapas enquanto apontas, até ao comprimento máximo. Podes começar em pele lisa, desenhar um bigode, preencher as bochechas ou prolongar uma barba por baixo do queixo. No tamanho fino, a aplicação afeta só a célula sob o cursor. Depois do comprimento curto, as madeixas caem ao longo do corpo até aos pés. Larga o botão para a vista de corte enquadrar as pontas. |
 
 No corte dentro do mundo, **Shift + roda** percorre as cores, larguras ou pentes nos dois sentidos. A roda sozinha muda de item na barra rápida. **Ctrl+Z** desfaz a última passagem. **V** alterna o modo da ferramenta. **T** muda a textura com um pente no inventário. **H** mostra os controlos. Podes reatribuir as teclas da barbearia nas opções do Minecraft.
+
+Carrega em **M** ou usa o botão **Espelho** na vista de corte para repetir as passadas no lado oposto da cabeça. O estado mantém-se quando mudas de vista durante o corte. **Ctrl+Z** desfaz os dois lados da passagem de uma vez.
 
 ## Atender outro jogador
 

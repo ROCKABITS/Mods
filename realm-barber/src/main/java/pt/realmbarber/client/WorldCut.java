@@ -55,13 +55,15 @@ public final class WorldCut {
     }
 
     HairSurface surface() {
-        return HairSurface.of(hair, lifted, liftRadius);
+        int opposite = mirrored && lifted >= 0 ? Hair.mirrorCell(lifted) : -1;
+        if (opposite >= 0 && hair.length(opposite) == 0) opposite = -1;
+        return HairSurface.of(hair, lifted, opposite, liftRadius);
     }
 
     private final CutAudio audio = new CutAudio();
     private int previous = -1, growTick;
     private boolean ending;
-    boolean drawing, alternate;
+    boolean drawing, alternate, mirrored;
     private boolean pressing, showHelp;
     String studioTool;
     private String lastTool = "";
@@ -78,7 +80,11 @@ public final class WorldCut {
             TEXTURE = key("texture", GLFW.GLFW_KEY_T),
             HELP = key("help", GLFW.GLFW_KEY_H),
             STUDIO = key("studio", GLFW.GLFW_KEY_G),
-            SIZE = key("size", GLFW.GLFW_KEY_B);
+            SIZE = key("size", GLFW.GLFW_KEY_B),
+            MIRROR = key("mirror", GLFW.GLFW_KEY_M);
+
+    private static final List<KeyMapping> KEYS =
+            List.of(FINISH, CANCEL, MODE, TEXTURE, HELP, STUDIO, SIZE, MIRROR);
 
     private static KeyMapping key(String id, int code) {
         return new KeyMapping(
@@ -90,13 +96,13 @@ public final class WorldCut {
     }
 
     static void keys(RegisterKeyMappingsEvent e) {
-        for (var k : List.of(FINISH, CANCEL, MODE, TEXTURE, HELP, STUDIO, SIZE)) e.register(k);
+        for (var k : KEYS) e.register(k);
     }
 
     WorldCut(CompoundTag d) {
         // Do not interpret the click that opened the station, or keys pressed before the visit.
         pressing = mc.options.keyUse.isDown();
-        for (var key : List.of(FINISH, CANCEL, MODE, TEXTURE, HELP, STUDIO, SIZE)) {
+        for (var key : KEYS) {
             while (key.consumeClick()) {
                 /* discard pending input from outside this visit */
             }
@@ -227,6 +233,15 @@ public final class WorldCut {
         touched.clear();
     }
 
+    void toggleMirror() {
+        stop();
+        mirrored = !mirrored;
+    }
+
+    Component mirrorLabel() {
+        return tr(mirrored ? "mirror.on" : "mirror.off");
+    }
+
     void pass(HairSurface.Hit hit) {
         if (ending) return;
         if (hit == null) {
@@ -286,7 +301,8 @@ public final class WorldCut {
                     batch.subList(k, Math.min(batch.size(), k + 32)).stream()
                             .mapToInt(Integer::intValue)
                             .toArray();
-            BarberNet.send(token, "cut", op.ordinal() << 8 | setting, ids, "");
+            BarberNet.send(token, mirrored ? "cut_mirror" : "cut", op.ordinal() << 8 | setting,
+                    ids, "");
         }
         if (!batch.isEmpty()) audio.contact(mc.player, op);
     }
@@ -297,9 +313,14 @@ public final class WorldCut {
     }
 
     private void apply(Hair.Stroke op, int cell, int setting, List<Integer> batch) {
-        if (touched.get(cell)) return;
-        touched.set(cell);
-        if (hair.apply(op, cell, setting)) batch.add(cell);
+        // A wide stroke or drag across the centre can encounter the same pair from each side.
+        int contact = mirrored ? Math.min(cell, Hair.mirrorTarget(op, cell)) : cell;
+        if (touched.get(contact)) return;
+        touched.set(contact);
+        boolean changed = mirrored
+                ? hair.applyMirrored(op, contact, setting)
+                : hair.apply(op, contact, setting);
+        if (changed) batch.add(contact);
     }
 
     private static boolean playing() {
@@ -346,6 +367,7 @@ public final class WorldCut {
             s.alternate = !s.alternate;
             s.stop();
         }
+        if (MIRROR.consumeClick()) s.toggleMirror();
         if (TEXTURE.consumeClick() && Tools.has(mc.player, "barber_comb"))
             s.command("texture", (s.hair.texture + 1) % 3);
         if (SIZE.consumeClick() && (s.operation(tool) != null || tool.equals("barber_comb")))
@@ -451,11 +473,13 @@ public final class WorldCut {
                 g.fill(x, y - 10, x + 6, y - 4, 0xff000000 | Hair.COLOURS[i]);
             }
         }
-        Component keys =
-                tr("work_keys", FINISH.getTranslatedKeyMessage(), STUDIO.getTranslatedKeyMessage());
+        Component keys = tr("work_keys", FINISH.getTranslatedKeyMessage(),
+                STUDIO.getTranslatedKeyMessage());
         g.drawCenteredString(mc.font, keys, w / 2, 8, 0xfff3ede2);
+        Component mirror = tr("mirror.control", MIRROR.getTranslatedKeyMessage(), s.mirrorLabel());
+        g.drawCenteredString(mc.font, mirror, w / 2, 21, s.mirrored ? 0xffa8cec1 : 0xffe1dcce);
         if (s.showHelp) {
-            int yy = 21;
+            int yy = 34;
             for (var line :
                     mc.font.split(
                             tr(
@@ -475,7 +499,7 @@ public final class WorldCut {
                     mc.font,
                     tr("adjust", mc.options.keyUse.getTranslatedKeyMessage()),
                     w / 2,
-                    21,
+                    34,
                     0xffe1dcce);
         }
     }

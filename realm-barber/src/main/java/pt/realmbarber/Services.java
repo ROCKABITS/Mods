@@ -321,7 +321,7 @@ public final class Services {
                     show(v, p, "wait");
                 }
             }
-            case "cut" -> {
+            case "cut", "cut_mirror" -> {
                 int index = a.value() >>> 8, setting = a.value() & 255;
                 if (index >= Hair.Stroke.values().length) return;
                 Hair.Stroke op = Hair.Stroke.values()[index];
@@ -332,8 +332,13 @@ public final class Services {
                 }
                 if (a.cells().length == 0) return;
                 v.snapshot();
-                for (int cell : a.cells())
-                    if (v.draft.apply(op, cell, setting)) v.watchDirty = true;
+                boolean mirrored = a.action().equals("cut_mirror");
+                for (int cell : a.cells()) {
+                    boolean changed = mirrored
+                            ? v.draft.applyMirrored(op, cell, setting)
+                            : v.draft.apply(op, cell, setting);
+                    v.watchDirty |= changed;
+                }
             }
         }
     }

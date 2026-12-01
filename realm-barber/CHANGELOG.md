@@ -1,5 +1,11 @@
 # Realm Barber
 
+## 0.3.3 · Minecraft 1.21.1, NeoForge
+
+- Press M or use the Mirror button in the cutting view to repeat each stroke on the opposite side of the head. Works on practice heads and players, including detail lines, dyes and facial hair.
+- The setting carries between the cutting view and the world during a haircut. Ctrl+Z undoes both sides of the stroke together.
+- Update the server and all clients together.
+
 ## 0.3.2 · Minecraft 1.21.1, NeoForge
 
 - Copy a portable code from any saved cut and paste it into the library in another world or server.

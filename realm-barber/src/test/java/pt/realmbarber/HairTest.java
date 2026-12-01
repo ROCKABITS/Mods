@@ -30,6 +30,37 @@ class HairTest {
     }
 
     @Test
+    void mirroredBlendReadsBothCentreLocksBeforeShorteningEither() {
+        Hair hair = new Hair();
+        int left = Hair.id(Hair.TOP, 3, 4), right = Hair.id(Hair.TOP, 4, 4);
+        hair.apply(Hair.Stroke.CLIP, left - 1, 2);
+        hair.apply(Hair.Stroke.GROW, right, 0);
+        Hair reversed = hair.copy();
+
+        assertTrue(hair.applyMirrored(Hair.Stroke.BLEND, left, 0));
+        assertTrue(reversed.applyMirrored(Hair.Stroke.BLEND, right, 0));
+        assertEquals(4, hair.length(left));
+        assertEquals(6, hair.length(right));
+        assertTrue(hair.same(reversed));
+    }
+
+    @Test
+    void mirroredDetailFlipsSubpixelsAcrossTheHeadAndKeepsTheHairLength() {
+        Hair hair = new Hair();
+        int sample = Hair.detailId(Hair.RIGHT, 5, 6);
+        int opposite = Hair.detailId(Hair.LEFT, 26, 6);
+        int cell = Hair.detailCell(sample), other = Hair.detailCell(opposite);
+        int originalLength = hair.length(cell);
+        assertTrue(hair.applyMirrored(Hair.Stroke.DETAIL, sample, 1));
+        assertEquals(Hair.detailBit(sample), hair.lines(cell));
+        assertEquals(Hair.detailBit(opposite), hair.lines(other));
+        assertEquals(originalLength, hair.length(cell));
+        assertEquals(originalLength, hair.length(other));
+        assertFalse(hair.applyMirrored(Hair.Stroke.DETAIL, opposite, 1));
+        assertFalse(hair.applyMirrored(Hair.Stroke.DETAIL, Hair.COUNT * 16, 1));
+    }
+
+    @Test
     void pigmentFollowsItsLockAndATrimRemovesTheDyedEnds() {
         Hair hair = new Hair();
         hair.apply(Hair.Stroke.DYE, crown, 4);

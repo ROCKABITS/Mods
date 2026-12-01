@@ -45,7 +45,7 @@ final class HairSurface {
     private final List<Panel> panels = new ArrayList<>();
     private Fall lastFall;
     double lowestTip = 4;
-    private int revision = -1, texture = -1, lifted = -2, liftRadius;
+    private int revision = -1, texture = -1, lifted = -2, oppositeLift = -1, liftRadius;
 
     static Vec3 scalp(int face, double x, double y) {
         Vec3 down =
@@ -94,15 +94,17 @@ final class HairSurface {
     }
 
     static HairSurface of(Hair hair, int lifted) {
-        return of(hair, lifted, 0);
+        return of(hair, lifted, -1, 0);
     }
 
-    static HairSurface of(Hair hair, int lifted, int radius) {
+    static HairSurface of(Hair hair, int lifted, int oppositeLift, int radius) {
         HairSurface mesh = cache.computeIfAbsent(hair, k -> new HairSurface());
         if (mesh.revision != hair.revision()
                 || mesh.texture != hair.texture
                 || mesh.lifted != lifted
+                || mesh.oppositeLift != oppositeLift
                 || mesh.liftRadius != radius) {
+            mesh.oppositeLift = oppositeLift;
             mesh.liftRadius = radius;
             mesh.build(hair, lifted);
         }
@@ -132,7 +134,8 @@ final class HairSurface {
                 }
                 lengths += Math.min(h.length(i), Hair.CROP);
                 count++;
-                if (Hair.within(raised, i, liftRadius)) lift = true;
+                if (Hair.within(raised, i, liftRadius) || Hair.within(oppositeLift, i, liftRadius))
+                    lift = true;
             }
             if (count == 0) {
                 points[k] = trimmed[k] = p;

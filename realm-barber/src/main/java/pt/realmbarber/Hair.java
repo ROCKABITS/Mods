@@ -127,6 +127,26 @@ public final class Hair {
         return i >= 0 && i < COUNT;
     }
 
+    private static int mirrorFace(int face) {
+        return switch (face) {
+            case RIGHT -> LEFT;
+            case LEFT -> RIGHT;
+            default -> face;
+        };
+    }
+
+    public static int mirrorCell(int cell) {
+        int face = face(cell);
+        return id(mirrorFace(face), SIZE - 1 - col(cell), row(cell));
+    }
+
+    public static int mirrorTarget(Stroke op, int target) {
+        if (op != Stroke.DETAIL) return mirrorCell(target);
+        int face = target / (DETAIL_SIZE * DETAIL_SIZE);
+        return detailId(mirrorFace(face), DETAIL_SIZE - 1 - target % DETAIL_SIZE,
+                target / DETAIL_SIZE % DETAIL_SIZE);
+    }
+
     public static boolean hasDefaultHair(int i) {
         if (!active(i)) return false;
         int row = row(i), col = col(i);
@@ -163,26 +183,54 @@ public final class Hair {
         STENCIL
     }
 
+    public boolean applyMirrored(Stroke op, int target, int value) {
+        int limit = op == Stroke.DETAIL ? COUNT * 16 : COUNT;
+        if (target < 0 || target >= limit) return false;
+        int other = mirrorTarget(op, target);
+        if (op == Stroke.BLEND) {
+            // Adjacent centre locks must both read the lengths before either is cut.
+            int firstLength = blendedLength(target), otherLength = blendedLength(other);
+            return cutLength(target, firstLength) | cutLength(other, otherLength);
+        }
+        return apply(op, target, value) | apply(op, other, value);
+    }
+
+    private int blendedLength(int i) {
+        int old = length[i], lowest = old;
+        for (int n : new int[] {i - 1, i + 1, i - SIZE, i + SIZE})
+            if (active(n) && face(n) == face(i) && Math.abs(col(i) - col(n)) <= 1)
+                lowest = Math.min(lowest, length[n]);
+        return old - lowest >= 2 ? old - 1 : old;
+    }
+
+    private boolean cutLength(int i, int shorter) {
+        int old = length[i];
+        length[i] = (byte) shorter;
+        if (shorter == 0 || shorter < old) tips[i] = 0;
+        if (shorter == 0) lines[i] = 0;
+        if (old != shorter) revision++;
+        return old != shorter;
+    }
+
     public boolean apply(Stroke op, int i, int value) {
         if (op == Stroke.DETAIL) return draw(i, value);
         if (!active(i)) return false;
         int old = length[i];
         switch (op) {
-            case CLIP -> length[i] = (byte) Math.min(old, (1 + Math.clamp(value, 0, 3)));
-            case BLEND -> {
-                int lowest = old;
-                for (int n : new int[] {i - 1, i + 1, i - 8, i + 8})
-                    if (active(n) && face(n) == face(i) && Math.abs(col(i) - col(n)) <= 1)
-                        lowest = Math.min(lowest, length[n]);
-                length[i] = (byte) (old - lowest >= 2 ? old - 1 : old);
+            case CLIP -> {
+                return cutLength(i, Math.min(old, 1 + Math.clamp(value, 0, 3)));
             }
-            case RAZOR -> length[i] = 0;
-            case SHEAR ->
-                    length[i] =
-                            (byte)
-                                    (value == TRIM_ONE
-                                            ? Math.max(0, old - 1)
-                                            : Math.min(old, Math.clamp(value, 0, MAX)));
+            case BLEND -> {
+                return cutLength(i, blendedLength(i));
+            }
+            case RAZOR -> {
+                return cutLength(i, 0);
+            }
+            case SHEAR -> {
+                return cutLength(i, value == TRIM_ONE
+                        ? Math.max(0, old - 1)
+                        : Math.min(old, Math.clamp(value, 0, MAX)));
+            }
             case GROW -> {
                 if (lines[i] != 0) {
                     lines[i] = 0;
@@ -237,10 +285,7 @@ public final class Hair {
                 return changed;
             }
         }
-        if (length[i] == 0 || length[i] < old) tips[i] = 0;
-        if (length[i] == 0) lines[i] = 0;
-        if (old != length[i]) revision++;
-        return old != length[i];
+        return false;
     }
 
     public CompoundTag save() {
