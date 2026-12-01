@@ -11,6 +11,7 @@ import java.util.Arrays;
 public final class Hair {
     public static final int SIZE = 8, SIDE_CELLS = SIZE * SIZE, COUNT = 6 * SIDE_CELLS;
     public static final int CROP = 7, MAX = CROP + 24;
+    private static final int NATURAL_SCALP_LIMIT = 16;
     public static final int MIN_STYLE_LENGTH = 3;
     // A relative trim lets one pass take one step from each lock, even at different lengths.
     public static final int TRIM_ONE = MAX + 1;
@@ -203,6 +204,24 @@ public final class Hair {
 
     public int tipColour(int i) {
         return tips[i] == 0 ? colour(i) : COLOURS[tips[i]];
+    }
+
+    boolean growNaturally(int days) {
+        if (days <= 0) return false;
+        boolean changed = false;
+        for (int i = 0; i < COUNT; i++) {
+            int old = length[i];
+            boolean scalp = hasDefaultHair(i);
+            if (!scalp && old == 0) continue;
+            int limit = scalp ? NATURAL_SCALP_LIMIT : CROP;
+            int growth = Math.min(days, Math.max(0, limit - old));
+            if (growth == 0 && lines[i] == 0) continue;
+            length[i] = (byte) (old + growth);
+            lines[i] = 0;
+            changed = true;
+        }
+        if (changed) revision++;
+        return changed;
     }
 
     public enum Stroke {

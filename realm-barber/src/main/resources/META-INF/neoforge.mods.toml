@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="realmbarber"
-version="0.4.1"
+version="0.4.2"
 displayName="Realm Barber"
 description="Cut, blend and colour sculpted hair by hand. Practise on a training head or run a barbershop with other players."
 [[dependencies.realmbarber]]

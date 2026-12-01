@@ -1,5 +1,10 @@
 # Realm Barber
 
+## 0.4.2 · Minecraft 1.21.1, NeoForge
+
+- Worn hair grows by one length step for each full Minecraft day that passes on the world clock. Shaved scalp grows back and trimmer lines fill in.
+- Growth catches up after logging in if the world continued running. Saved cuts and practice heads keep their lengths. Equipping or approving a haircut restarts its growth timer.
+
 ## 0.4.1 · Minecraft 1.21.1, NeoForge
 
 - Long hair, locs, braids and twists sway as players move and turn their heads. Thin and long locks swing farther, then settle when the player stops.

@@ -96,7 +96,17 @@ public final class Services {
     }
 
     private static Hair style(ServerPlayer p) {
-        return StyleBook.get(p.server).styles.getOrDefault(p.getUUID(), new Hair());
+        var hair = StyleBook.get(p.server).worn(p.getUUID());
+        return hair == null ? new Hair() : hair;
+    }
+
+    private static boolean growWorn(ServerPlayer p) {
+        UUID id = p.getUUID();
+        if (visits.values().stream().anyMatch(v -> id.equals(v.client))) return false;
+        var book = StyleBook.get(p.server);
+        if (!book.grow(id, p.server.overworld().getDayTime())) return false;
+        publish(p);
+        return true;
     }
 
     private static void feedback(ServerPlayer p, String key) {
@@ -124,7 +134,7 @@ public final class Services {
         t.putBoolean(
                 "Existing",
                 v.client == null
-                        || StyleBook.get(v.level.getServer()).styles.containsKey(v.client));
+                        || StyleBook.get(v.level.getServer()).worn(v.client) != null);
         var other = v.player(p.getUUID().equals(v.barber) ? v.client : v.barber);
         t.putString("Other", other == null ? "" : other.getGameProfile().getName());
         BarberNet.send(p, t);
@@ -132,7 +142,8 @@ public final class Services {
 
     public static void mirror(ServerPlayer p) {
         if (visits.values().stream().anyMatch(v -> v.involves(p.getUUID()))) return;
-        var stored = StyleBook.get(p.server).styles.get(p.getUUID());
+        growWorn(p);
+        var stored = StyleBook.get(p.server).worn(p.getUUID());
         BarberNet.send(p, view("mirror", MIRROR, p.getUUID(), stored));
     }
 
@@ -178,6 +189,7 @@ public final class Services {
             }
             client = c;
         }
+        if (client != null) growWorn(client);
         Visit v = new Visit(b, client, station);
         visits.put(v.id, v);
         if (client == null && b.isShiftKeyDown()) {
@@ -356,7 +368,8 @@ public final class Services {
 
         var book = StyleBook.get(player.server);
         var library = book.library;
-        Hair current = visit == null ? book.styles.get(id) : visit.draft;
+        if (visit == null) growWorn(player);
+        Hair current = visit == null ? book.worn(id) : visit.draft;
         String notice = "";
         CutLibrary.Cut selected = null, lookup = null;
         switch (action.action()) {
@@ -401,8 +414,7 @@ public final class Services {
                         ? HairPreset.find(action.note()) : cut == null ? null : cut.hair();
                 if (replacement == null) notice = "unknown";
                 else if (visit == null) {
-                    book.styles.put(id, replacement);
-                    book.setDirty();
+                    book.equip(id, replacement, player.server.overworld().getDayTime());
                     publish(player);
                     current = replacement;
                     notice = "equipped";
@@ -446,8 +458,7 @@ public final class Services {
             }
         }
         var book = StyleBook.get(client.server);
-        book.styles.put(client.getUUID(), v.draft.copy());
-        book.setDirty();
+        book.equip(client.getUUID(), v.draft, client.server.overworld().getDayTime());
         end(v, "saved");
         publish(client);
         if (v.price.wallet() && v.price.amount() > 0) {
@@ -499,7 +510,7 @@ public final class Services {
     }
 
     private static void syncStyle(ServerPlayer to, ServerPlayer subject) {
-        var hair = StyleBook.get(subject.server).styles.get(subject.getUUID());
+        var hair = StyleBook.get(subject.server).worn(subject.getUUID());
         if (hair != null) BarberNet.send(to, view("style", MIRROR, subject.getUUID(), hair));
     }
 
@@ -545,7 +556,7 @@ public final class Services {
 
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) syncStyle(p, p);
+        if (e.getEntity() instanceof ServerPlayer p && !growWorn(p)) syncStyle(p, p);
     }
 
     @SubscribeEvent
@@ -562,7 +573,9 @@ public final class Services {
 
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post e) {
-        if (e.getServer().getTickCount() % 4 != 0) return;
+        var server = e.getServer();
+        int tick = server.getTickCount();
+        if (tick % 4 != 0) return;
         for (var v : List.copyOf(visits.values())) {
             if (!v.valid()
                     || v.level.getGameTime() - v.touched > (v.phase == Phase.WORK ? 12000 : 2400))
@@ -578,6 +591,7 @@ public final class Services {
                 }
             }
         }
+        if (tick % 20 == 0) server.getPlayerList().getPlayers().forEach(Services::growWorn);
     }
 
     @SubscribeEvent

@@ -68,6 +68,7 @@ public final class BarberScreen extends Screen {
     }
 
     void updateMirror(CompoundTag data) {
+        if (!mode.equals("mirror")) return;
         hasHair = data.contains("Hair", net.minecraft.nbt.Tag.TAG_COMPOUND);
         hair = Hair.load(data.getCompound("Hair"));
     }

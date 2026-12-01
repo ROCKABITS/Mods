@@ -1,8 +1,8 @@
-# Realm Barber 0.4.1
+# Realm Barber 0.4.2
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.4.1-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.4.1-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.4.2-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.4.2-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
 
@@ -61,6 +61,8 @@ O cliente vê o progresso ao vivo e pode rodar a sua vista. Ao terminar, pode se
 O cabelo do mod é uma camada 3D sobre a skin. Ao rapar uma zona, ficam visíveis os pixels originais da skin nessa zona.
 
 O cabelo comprido, as locs, as tranças e os twists balançam quando o jogador se desloca ou vira a cabeça. As madeixas grossas mexem-se menos do que as finas.
+
+O corte equipado cresce um nível por cada dia completo no relógio do mundo. As zonas rapadas no couro cabeludo voltam a crescer e as riscas feitas com o trimmer preenchem-se. O crescimento natural tem um limite. Para alongar mais o cabelo, usa o tónico. Se o servidor continuar a passar dias enquanto estás fora, o crescimento aparece quando voltares a entrar. Os cortes da biblioteca e as cabeças de treino conservam o comprimento. Aprovar ou equipar de novo um corte reinicia a contagem.
 
 ## Compilar
 

@@ -40,7 +40,10 @@ public final class BarberClient {
             return;
         }
         if (mode.equals("style")) {
-            worn.put(data.getUUID("Subject"), Hair.load(data.getCompound("Hair")));
+            UUID subject = data.getUUID("Subject");
+            worn.put(subject, Hair.load(data.getCompound("Hair")));
+            if (mc.player != null && subject.equals(mc.player.getUUID())
+                    && mc.screen instanceof BarberScreen screen) screen.updateMirror(data);
             return;
         }
         if (mode.equals("models")) {
