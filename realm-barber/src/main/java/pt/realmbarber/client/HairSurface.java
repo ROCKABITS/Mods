@@ -46,7 +46,7 @@ final class HairSurface {
     private final List<Panel> panels = new ArrayList<>();
     private final List<DrapedSection> sections = new ArrayList<>();
     private Fall lastFall;
-    double lowestTip = 4;
+    double lowestTip = 4, highestExtent = 8;
     private int revision = -1, texture = -1, lifted = -2, oppositeLift = -1, liftRadius;
 
     static Vec3 scalp(int face, double x, double y) {
@@ -123,11 +123,12 @@ final class HairSurface {
         sections.clear();
         lastFall = null;
         lowestTip = 4;
+        highestExtent = 8;
         Vec3[] points = new Vec3[roots.size()];
         Vec3[] trimmed = new Vec3[roots.size()];
         for (int k = 0; k < points.length; k++) {
             Vec3 p = roots.get(k);
-            double lengths = 0;
+            double lengths = 0, boosts = 0;
             int count = 0;
             boolean lift = false, facialHair = false;
             for (int i : touching.get(k)) {
@@ -136,6 +137,7 @@ final class HairSurface {
                     facialHair = true;
                 }
                 lengths += Math.min(h.length(i), Hair.CROP);
+                boosts += h.volume(i);
                 count++;
                 if (Hair.within(raised, i, liftRadius) || Hair.within(oppositeLift, i, liftRadius))
                     lift = true;
@@ -170,6 +172,11 @@ final class HairSurface {
             points[k] =
                     surface.add(round.scale(volume + (lift ? .95 : 0)))
                             .add(-.65 * sweep, 0, .32 * sweep);
+            if (boosts > 0) {
+                var outward = new Vec3(.64 * round.x, Math.min(-.20, round.y), .64 * round.z);
+                points[k] = points[k].add(outward.scale(.43 * boosts / count));
+                highestExtent = Math.max(highestExtent, .4 - points[k].y);
+            }
             // Leave a layer of hair under the line, following the same contour at the seams.
             double thickness = points[k].distanceTo(surface);
             double depth = Math.min(MAX_TRIM_DEPTH, thickness * .35);
@@ -585,7 +592,7 @@ final class HairSurface {
                 .setNormal(p, (float) n.x, (float) n.y, (float) n.z);
     }
 
-    record Hit(int cell, int fine, double distance, Vec3 point) {}
+    record Hit(int cell, int fine, double distance, Vec3 point, boolean hanging) {}
 
     Hit pick(Vec3 eye, Vec3 dir) {
         return pick(eye, dir, Fall.STANDING);
@@ -605,7 +612,7 @@ final class HairSurface {
         for (int i = 0; i < Hair.COUNT; i++)
             if (shell[i] != null) {
                 if (NORMAL[Hair.face(i)].dot(eye.subtract(shell[i][0])) < -1) continue;
-                var h = intersect(i, shell[i], eye, dir, nearest);
+                var h = intersect(i, shell[i], eye, dir, nearest, false);
                 if (h != null) {
                     result = h;
                     nearest = h.distance;
@@ -617,7 +624,7 @@ final class HairSurface {
             if (!bounds.contains(eye) && bounds.clip(eye, end).isEmpty()) continue;
             for (int i = section.first; i < section.end; i++) {
                 var panel = panels.get(i);
-                var h = intersect(panel.cell, movedCorners(panel, offset), eye, dir, nearest);
+                var h = intersect(panel.cell, movedCorners(panel, offset), eye, dir, nearest, true);
                 if (h != null) {
                     result = h;
                     nearest = h.distance;
@@ -634,7 +641,7 @@ final class HairSurface {
         return new Vec3[] {q.a.add(near), q.b.add(near), q.c.add(far), q.d.add(far)};
     }
 
-    private static Hit intersect(int i, Vec3[] q, Vec3 eye, Vec3 dir, double nearest) {
+    private static Hit intersect(int i, Vec3[] q, Vec3 eye, Vec3 dir, double nearest, boolean hanging) {
         Hit result = null;
         for (int j = 0; j < 2; j++) {
             Vec3 a = q[0], ab = q[1 + j].subtract(a), ac = q[2 + j].subtract(a), p = dir.cross(ac);
@@ -651,7 +658,7 @@ final class HairSurface {
             nearest = t;
             int x = Hair.col(i) * 4 + Math.clamp((int) (4 * (j == 0 ? u + v : u)), 0, 3);
             int y = Hair.row(i) * 4 + Math.clamp((int) (4 * (j == 0 ? v : u + v)), 0, 3);
-            result = new Hit(i, Hair.detailId(Hair.face(i), x, y), t, eye.add(dir.scale(t)));
+            result = new Hit(i, Hair.detailId(Hair.face(i), x, y), t, eye.add(dir.scale(t)), hanging);
         }
         return result;
     }

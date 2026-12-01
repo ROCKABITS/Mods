@@ -13,8 +13,10 @@ public final class Hair {
     public static final int CROP = 7, MAX = CROP + 24;
     private static final int NATURAL_SCALP_LIMIT = 16;
     public static final int MIN_STYLE_LENGTH = 3;
+    public static final int MAX_VOLUME = 8, GROW_VOLUME = 1;
     // A relative trim lets one pass take one step from each lock, even at different lengths.
     public static final int TRIM_ONE = MAX + 1;
+    public static final int TRIM_SURFACE = MAX + 2;
 
     public static boolean within(int center, int cell, int radius) {
         if (!active(center) || !active(cell) || face(center) != face(cell)) return false;
@@ -38,7 +40,7 @@ public final class Hair {
         0x4c3027, 0xf0e4d7, 0xd98847, 0xb659ae, 0x76b7db, 0xe5c358, 0x97b45b, 0xd87e9d, 0x5b565a,
         0xa7a29f, 0x3d9293, 0x8656aa, 0x4c609c, 0x805238, 0x5e7844, 0xb84848, 0x302b30
     };
-    private final byte[] length, base, tips, forms;
+    private final byte[] length, base, tips, forms, volume;
     // Four by four detail samples in each lock keep freehand lines finer than a skin pixel.
     public static final int DETAIL_SIZE = SIZE * 4;
     private final int[] lines;
@@ -74,6 +76,10 @@ public final class Hair {
 
     public int form(int cell) {
         return forms[cell];
+    }
+
+    public int volume(int cell) {
+        return volume[cell];
     }
 
     public int revision() {
@@ -124,6 +130,7 @@ public final class Hair {
         base = new byte[COUNT];
         tips = new byte[COUNT];
         forms = new byte[COUNT];
+        volume = new byte[COUNT];
         for (int i = 0; i < COUNT; i++)
             if (hasDefaultHair(i))
                 length[i] = (byte) (face(i) == TOP ? 5 : Math.max(3, 6 - row(i) / 2));
@@ -135,6 +142,7 @@ public final class Hair {
         base = h.base.clone();
         tips = h.tips.clone();
         forms = h.forms.clone();
+        volume = h.volume.clone();
         texture = h.texture;
     }
 
@@ -261,10 +269,29 @@ public final class Hair {
         int old = length[i];
         length[i] = (byte) shorter;
         if (shorter == 0 || shorter < old) tips[i] = 0;
-        if (shorter == 0) lines[i] = 0;
+        if (shorter == 0) {
+            lines[i] = 0;
+            volume[i] = 0;
+        }
         if (shorter < MIN_STYLE_LENGTH) forms[i] = 0;
         if (old != shorter) revision++;
         return old != shorter;
+    }
+
+    private boolean cutVolume(int i, int shorter) {
+        if (shorter >= volume[i]) return false;
+        volume[i] = (byte) shorter;
+        revision++;
+        return true;
+    }
+
+    private boolean growVolume(int i) {
+        if (!hasDefaultHair(i) || volume[i] == MAX_VOLUME && lines[i] == 0) return false;
+        if (length[i] == 0) length[i] = 1;
+        volume[i] = (byte) Math.min(MAX_VOLUME, volume[i] + 1);
+        lines[i] = 0;
+        revision++;
+        return true;
     }
 
     public boolean apply(Stroke op, int i, int value) {
@@ -273,7 +300,9 @@ public final class Hair {
         int old = length[i];
         switch (op) {
             case CLIP -> {
-                return cutLength(i, Math.min(old, 1 + Math.clamp(value, 0, 3)));
+                int cap = 1 + Math.clamp(value, 0, 3);
+                int kept = Math.min(old, cap);
+                return cutLength(i, kept) | cutVolume(i, cap - kept);
             }
             case BLEND -> {
                 return cutLength(i, blendedLength(i));
@@ -282,11 +311,13 @@ public final class Hair {
                 return cutLength(i, 0);
             }
             case SHEAR -> {
-                return cutLength(i, value == TRIM_ONE
+                if (value == TRIM_SURFACE && volume[i] > 0) return cutVolume(i, volume[i] - 1);
+                return cutLength(i, value == TRIM_ONE || value == TRIM_SURFACE
                         ? Math.max(0, old - 1)
                         : Math.min(old, Math.clamp(value, 0, MAX)));
             }
             case GROW -> {
+                if (value == GROW_VOLUME) return growVolume(i);
                 if (lines[i] != 0) {
                     lines[i] = 0;
                 } else if (old == MAX) return false;
@@ -342,6 +373,7 @@ public final class Hair {
                             lines[target] = 0;
                             tips[target] = 0;
                             forms[target] = 0;
+                            volume[target] = 0;
                             changed = true;
                         }
                     }
@@ -357,11 +389,8 @@ public final class Hair {
         tag.putByteArray("Length", length.clone());
         tag.putByteArray("Base", base.clone());
         tag.putByteArray("Tips", tips.clone());
-        for (byte form : forms) {
-            if (form == 0) continue;
-            tag.putByteArray("Forms", forms.clone());
-            break;
-        }
+        writeOptional(tag, "Forms", forms);
+        writeOptional(tag, "Volume", volume);
         if (Arrays.stream(lines).anyMatch(bits -> bits != 0)) tag.putIntArray("Lines", lines);
         tag.putInt("Texture", texture);
         return tag;
@@ -374,12 +403,23 @@ public final class Hair {
         read(tag, "Base", h.base, 16);
         read(tag, "Tips", h.tips, 16);
         read(tag, "Forms", h.forms, Form.MAX_VALUE);
-        for (int i = 0; i < COUNT; i++)
+        read(tag, "Volume", h.volume, MAX_VOLUME);
+        for (int i = 0; i < COUNT; i++) {
             if (h.length[i] < MIN_STYLE_LENGTH) h.forms[i] = 0;
+            if (h.length[i] == 0 || !hasDefaultHair(i)) h.volume[i] = 0;
+        }
         int[] design = tag.getIntArray("Lines");
         if (supportedSize(design.length))
             for (int i = 0; i < design.length; i++) h.lines[i] = design[i] & 0xffff;
         return h;
+    }
+
+    private static void writeOptional(CompoundTag tag, String key, byte[] values) {
+        for (byte value : values) {
+            if (value == 0) continue;
+            tag.putByteArray(key, values.clone());
+            return;
+        }
     }
 
     private static void read(CompoundTag tag, String key, byte[] out, int max) {
@@ -399,6 +439,7 @@ public final class Hair {
                 && Arrays.equals(length, h.length)
                 && Arrays.equals(base, h.base)
                 && Arrays.equals(tips, h.tips)
-                && Arrays.equals(forms, h.forms);
+                && Arrays.equals(forms, h.forms)
+                && Arrays.equals(volume, h.volume);
     }
 }

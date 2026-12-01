@@ -19,6 +19,42 @@ class HairTest {
     }
 
     @Test
+    void tonicCanGrowVolumeAndLengthIndependently() {
+        var hair = new Hair();
+        int length = hair.length(crown);
+        for (int i = 0; i < Hair.MAX_VOLUME; i++)
+            assertTrue(hair.apply(Hair.Stroke.GROW, crown, Hair.GROW_VOLUME));
+
+        assertEquals(length, hair.length(crown));
+        assertEquals(Hair.MAX_VOLUME, hair.volume(crown));
+        assertFalse(hair.apply(Hair.Stroke.GROW, crown, Hair.GROW_VOLUME));
+        assertTrue(hair.same(Hair.load(hair.save())));
+        assertTrue(hair.apply(Hair.Stroke.SHEAR, crown, Hair.TRIM_SURFACE));
+        assertEquals(length, hair.length(crown));
+        assertEquals(Hair.MAX_VOLUME - 1, hair.volume(crown));
+        assertTrue(hair.apply(Hair.Stroke.GROW, crown, 0));
+        assertEquals(length + 1, hair.length(crown));
+        assertEquals(Hair.MAX_VOLUME - 1, hair.volume(crown));
+    }
+
+    @Test
+    void clippedOrShavedVolumeDoesNotSurviveTheCut() {
+        var hair = new Hair();
+        int cheek = Hair.id(Hair.FRONT, 2, 5);
+        assertFalse(hair.apply(Hair.Stroke.GROW, cheek, Hair.GROW_VOLUME));
+        assertTrue(hair.apply(Hair.Stroke.RAZOR, crown, 0));
+        assertTrue(hair.apply(Hair.Stroke.GROW, crown, Hair.GROW_VOLUME));
+        assertEquals(1, hair.length(crown));
+        assertEquals(1, hair.volume(crown));
+        assertTrue(hair.apply(Hair.Stroke.CLIP, crown, 0));
+        assertEquals(1, hair.length(crown));
+        assertEquals(0, hair.volume(crown));
+        assertTrue(hair.apply(Hair.Stroke.SHEAR, crown, Hair.TRIM_SURFACE));
+        assertEquals(0, hair.length(crown));
+        assertEquals(0, hair.volume(crown));
+    }
+
+    @Test
     void blendingOnlySoftensStepsAndDoesNotWrapRows() {
         Hair hair = new Hair();
         int end = Hair.id(Hair.TOP, 7, 3);

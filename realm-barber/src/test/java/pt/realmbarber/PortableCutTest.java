@@ -88,4 +88,20 @@ class PortableCutTest {
         }
         assertNull(PortableCut.decode("RB1-" + Base64.getUrlEncoder().encodeToString(compressed.toByteArray())));
     }
+
+    @Test
+    void raisedVolumeAndBraidsShareTheSamePortableByteWithoutLosingEither() {
+        var hair = HairPreset.LONG_CURLS.create();
+        int crown = Hair.id(Hair.TOP, 4, 4);
+        assertTrue(hair.apply(Hair.Stroke.STYLE, crown, Hair.Form.BRAIDS.value(3)));
+        for (int i = 0; i < Hair.MAX_VOLUME; i++)
+            assertTrue(hair.apply(Hair.Stroke.GROW, crown, Hair.GROW_VOLUME));
+        var code = PortableCut.encode("Raised braids", hair);
+        assertTrue(code.startsWith("RB3-"));
+        assertTrue(code.length() <= PortableCut.MAX_CODE_LENGTH);
+        assertNull(PortableCut.decode("RB2-" + code.substring(4)));
+        var decoded = PortableCut.decode(code);
+        assertNotNull(decoded);
+        assertTrue(hair.same(decoded.hair()));
+    }
 }

@@ -260,6 +260,10 @@ public final class WorldCut {
         return tr(form == null ? "form.comb" : "form." + form.name().toLowerCase(Locale.ROOT));
     }
 
+    Component tonicModeLabel() {
+        return tr(alternate ? "mode.grow_volume" : "mode.grow");
+    }
+
     void cycleTexture() {
         command("texture", (hair.texture + 1) % Hair.TEXTURE_COUNT);
     }
@@ -296,8 +300,9 @@ public final class WorldCut {
                             case CLIP -> guard;
                             case DYE, TIPS -> colour;
                             case DETAIL, STENCIL -> radius() + 1;
-                            case SHEAR -> Hair.TRIM_ONE;
+                            case SHEAR -> hit.hanging() ? Hair.TRIM_ONE : Hair.TRIM_SURFACE;
                             case STYLE -> combStyle.value(combThickness);
+                            case GROW -> alternate ? Hair.GROW_VOLUME : 0;
                             default -> 0;
                         };
         if (!Tools.allowed(mc.player, op, setting)) return;
@@ -483,7 +488,8 @@ public final class WorldCut {
                             s.combStyleLabel(s.combStyle));
                     case "barber_shears" ->
                             tr(s.lifted >= 0 ? "lock_ready" : "comb_touch");
-                    case "growth_tonic" -> tr("hold_grow");
+                    case "growth_tonic" -> tr("tonic_mode", MODE.getTranslatedKeyMessage(),
+                            s.tonicModeLabel());
                     case "folding_razor" -> tr("shave_area");
                     default -> tr(tool.startsWith("clipper_guard_") ? "fit_guard" : "equip");
                 };

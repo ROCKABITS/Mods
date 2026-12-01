@@ -1,5 +1,11 @@
 # Realm Barber
 
+## 0.4.3 · Minecraft 1.21.1, NeoForge
+
+- Press V with the growth tonic selected to choose Length or Volume. Volume builds up hair around the scalp without lengthening the hanging strands.
+- Use scissors on the raised hair to take volume off, or on a hanging lock to trim its length. Saved cuts and portable codes preserve the volume.
+- Update the server and all clients together.
+
 ## 0.4.2 · Minecraft 1.21.1, NeoForge
 
 - Worn hair grows by one length step for each full Minecraft day that passes on the world clock. Shaved scalp grows back and trimmer lines fill in.

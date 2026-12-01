@@ -1,8 +1,8 @@
-# Realm Barber 0.4.2
+# Realm Barber 0.4.3
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.4.2-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.4.2-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.4.3-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.4.3-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
 
@@ -39,7 +39,7 @@ A máquina de cortar e o trimmer têm um som de motor em vazio enquanto estão s
 | Navalhete | Passa sobre a zona para a rapar até à skin. |
 | Pente e tesoura | Toca numa madeixa com o pente para a levantar. Com a tesoura na mão, um clique apara as pontas. Podes levar o pente na mão secundária e usar o botão direito com a tesoura para levantar a madeixa. |
 | Pincel | O botão direito percorre as 16 cores visíveis na paleta. Pinta com o botão esquerdo e usa **V** para escolher entre a madeixa inteira e as pontas. |
-| Tónico de crescimento | Mantém o botão esquerdo premido. O cabelo cresce por etapas enquanto apontas, até ao comprimento máximo. Podes começar em pele lisa, desenhar um bigode, preencher as bochechas ou prolongar uma barba por baixo do queixo. No tamanho fino, a aplicação afeta só a célula sob o cursor. Depois do comprimento curto, as madeixas caem ao longo do corpo até aos pés. Larga o botão para a vista de corte enquadrar as pontas. |
+| Tónico de crescimento | Carrega em **V** para alternar entre **Comprimento** e **Volume**. Mantém o botão esquerdo premido sobre a zona. **Comprimento** alonga as madeixas ou faz crescer barba em pele lisa. **Volume** levanta o topo e dá corpo aos lados do cabelo. Para baixar o volume, apara a parte levantada com a tesoura. Larga o botão para enquadrar o resultado. |
 
 No corte dentro do mundo, **Shift + roda** percorre as cores, larguras ou pentes nos dois sentidos. A roda sozinha muda de item na barra rápida. **Ctrl+Z** desfaz a última passagem. **V** alterna o modo da ferramenta. **T** muda a textura com um pente no inventário. **H** mostra os controlos. Podes reatribuir as teclas da barbearia nas opções do Minecraft.
 

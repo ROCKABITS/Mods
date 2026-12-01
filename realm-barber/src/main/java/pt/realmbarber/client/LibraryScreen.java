@@ -271,11 +271,12 @@ final class LibraryScreen extends Screen {
     }
 
     private void drawPreview(GuiGraphics g, Hair hair) {
-        double base = Math.max(7, HairSurface.of(hair, -1).lowestTip);
+        var surface = HairSurface.of(hair, -1);
+        double base = Math.max(7, surface.lowestTip), upper = surface.highestExtent;
         int top = y + 66, bottom = y + h - 66;
-        camera.scale = Math.max(1, Math.min((previewWidth - 12) / 18., (bottom - top) / (base + 8)));
+        camera.scale = Math.max(1, Math.min((previewWidth - 12) / 18., (bottom - top) / (base + upper)));
         camera.cx = right + previewWidth * .5;
-        camera.cy = top + 8 * camera.scale;
+        camera.cy = top + upper * camera.scale;
         var player = visit == null ? minecraft.player
                 : visit.subject == null ? null : minecraft.level.getPlayerByUUID(visit.subject);
         var skin = player instanceof AbstractClientPlayer client ? client.getSkin().texture() : Mesh.DUMMY;

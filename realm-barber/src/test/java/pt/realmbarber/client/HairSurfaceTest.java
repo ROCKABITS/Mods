@@ -33,6 +33,29 @@ class HairSurfaceTest {
     }
 
     @Test
+    void crownVolumeRaisesTheSurfaceWithoutExtendingHairBelowTheHead() {
+        var hair = new Hair();
+        var eye = new Vec3(.5, -24, .5);
+        var down = new Vec3(0, 1, 0);
+        var surface = HairSurface.of(hair, -1);
+        var before = surface.pick(eye, down);
+        assertNotNull(before);
+        double lowest = surface.lowestTip;
+        int crown = before.cell();
+        Hair.forEachLock(crown, 2, i -> {
+            for (int n = 0; n < Hair.MAX_VOLUME; n++)
+                hair.apply(Hair.Stroke.GROW, i, Hair.GROW_VOLUME);
+        });
+        var raised = HairSurface.of(hair, -1);
+        var after = raised.pick(eye, down);
+        assertNotNull(after);
+        assertFalse(after.hanging());
+        assertTrue(after.distance() < before.distance() - 2);
+        assertEquals(lowest, raised.lowestTip);
+        assertTrue(raised.highestExtent > 8);
+    }
+
+    @Test
     void trimmerClosesTheGrooveAndJoinsCutsAcrossTheCrown() {
         var hair = new Hair();
         int crown = Hair.detailId(Hair.TOP, 13, 31);

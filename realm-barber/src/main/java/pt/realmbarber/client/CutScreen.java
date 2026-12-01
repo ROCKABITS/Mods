@@ -188,15 +188,16 @@ final class CutScreen extends Screen {
     }
 
     private void frame() {
-        double bottom = Math.max(7, visit.surface().lowestTip);
-        view.scale = Math.max(1, Math.min((width - 16) / 16., (dockY - 10) / (bottom + 8)));
+        var surface = visit.surface();
+        double bottom = Math.max(7, surface.lowestTip), top = surface.highestExtent;
+        view.scale = Math.max(1, Math.min((width - 16) / 16., (dockY - 10) / (bottom + top)));
         view.cx = width * .5;
-        view.cy = (dockY - 4) * .5 - (bottom - 8) * view.scale * .5;
+        view.cy = (dockY - 4) * .5 - (bottom - top) * view.scale * .5;
     }
 
     private boolean adjustable() {
         return switch (visit.tool()) {
-            case "hair_clipper", "detail_trimmer", "tint_brush" -> true;
+            case "hair_clipper", "detail_trimmer", "tint_brush", "growth_tonic" -> true;
             default -> false;
         };
     }
@@ -245,7 +246,7 @@ final class CutScreen extends Screen {
 
     private void addSettings() {
         String tool = visit.tool();
-        boolean brush = tool.equals("tint_brush"), clip = tool.equals("hair_clipper");
+        boolean brush = tool.equals("tint_brush");
         int count = brush ? 16 : guards.size(), columns = brush ? 8 : 6;
         int span = columns * cell;
         int left = Math.clamp(dockX + tools.size() * cell - span / 2, 4,
@@ -299,13 +300,12 @@ final class CutScreen extends Screen {
         }
         if (tool.equals("barber_comb")) addCombSettings(left, span, sizeY);
         if (!adjustable()) return;
-        String mode =
-                clip
-                        ? (visit.alternate ? "blend" : "clip")
-                        : brush
-                                ? (visit.alternate ? "tips" : "dye")
-                                : (visit.alternate ? "stencil" : "detail");
-        var label = tr("mode." + mode);
+        var label = switch (tool) {
+            case "hair_clipper" -> tr(visit.alternate ? "mode.blend" : "mode.clip");
+            case "tint_brush" -> tr(visit.alternate ? "mode.tips" : "mode.dye");
+            case "growth_tonic" -> visit.tonicModeLabel();
+            default -> tr(visit.alternate ? "mode.stencil" : "mode.detail");
+        };
         int sw = Math.max(columns * cell - 1, font.width(label) + 14);
         control(
                 Math.min(left, width - sw - 4),
@@ -635,6 +635,9 @@ final class CutScreen extends Screen {
         if (!settings && !help && visit.tool().equals("barber_comb"))
             g.drawCenteredString(font, tr("comb_mode", WorldCut.MODE.getTranslatedKeyMessage(),
                     visit.combStyleLabel(visit.combStyle)), width / 2, dockY - 15, INK);
+        if (!settings && !help && visit.tool().equals("growth_tonic"))
+            g.drawCenteredString(font, tr("tonic_mode", WorldCut.MODE.getTranslatedKeyMessage(),
+                    visit.tonicModeLabel()), width / 2, dockY - 15, INK);
         if (help) {
             Component tips =
                     tr(
