@@ -18,7 +18,7 @@ import java.util.*;
 public final class BarberScreen extends Screen {
     public final UUID token;
     private UUID subject;
-    private String mode, other = "", request = "";
+    private String mode, other = "", request = "", assistant = "";
     private Hair hair, original;
     private boolean hasHair, existing, before, orbit;
     private HaircutPrice price;
@@ -44,6 +44,7 @@ public final class BarberScreen extends Screen {
         original = Hair.load(d.getCompound("Original"));
         existing = d.getBoolean("Existing");
         other = d.getString("Other");
+        assistant = d.getString("Assistant");
         walletAvailable = d.getBoolean("WalletAvailable");
         useWallet = d.getBoolean("Wallet");
         price = new HaircutPrice(useWallet, d.getLong("Price"));
@@ -248,6 +249,8 @@ public final class BarberScreen extends Screen {
             g.drawCenteredString(font, tr("compare"), width / 2, 28, 0xffffffff);
         if (!error.getString().isEmpty())
             g.drawCenteredString(font, error, width / 2, 28, 0xffffc490);
+        if (!assistant.isEmpty() && (mode.equals("watch") || mode.equals("review")))
+            g.drawCenteredString(font, tr("assist_crew", other, assistant), width / 2, 41, 0xffefe6d4);
         super.render(g, mx, my, partial);
         pose.popPose();
     }

@@ -3,6 +3,8 @@ package pt.realmbarber;
 import net.minecraft.nbt.CompoundTag;
 
 import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Six 8 by 8 surfaces in head-local units. The same grid drives picking, cutting and every
@@ -212,6 +214,16 @@ public final class Hair {
 
     public int tipColour(int i) {
         return tips[i] == 0 ? colour(i) : COLOURS[tips[i]];
+    }
+
+    List<Integer> removedBy(Hair result) {
+        List<Integer> colours = new ArrayList<>();
+        for (int i = 0; i < COUNT && colours.size() < 12; i++) {
+            if (length[i] > result.length[i] || volume[i] > result.volume[i])
+                colours.add(tipColour(i));
+            else if ((result.lines[i] & ~lines[i]) != 0) colours.add(colour(i));
+        }
+        return colours;
     }
 
     boolean growNaturally(int days) {

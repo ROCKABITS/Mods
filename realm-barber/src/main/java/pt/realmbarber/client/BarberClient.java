@@ -15,6 +15,9 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.api.distmarker.Dist;
@@ -65,7 +68,7 @@ public final class BarberClient {
         var edit = WorldCut.active;
         if (edit != null && edit.token.equals(data.getUUID("Session"))) {
             if (mode.equals("sync")) {
-                edit.hair = Hair.load(data.getCompound("Hair"));
+                edit.sync(data);
                 return;
             }
             WorldCut.clear();
@@ -177,6 +180,15 @@ public final class BarberClient {
                 float yaw,
                 float pitch) {
             var visit = WorldCut.active;
+            if (!player.isInvisible() && player.getVehicle() instanceof BarberSeat seat
+                    && player.level().getBlockEntity(seat.anchor()) instanceof StationData station) {
+                p.pushPose();
+                getParentModel().body.translateAndRotate(p);
+                p.scale(1 / 16f, 1 / 16f, 1 / 16f);
+                Mesh.cloth(p, buf, Mesh.box(-4.45, -.12, -2.37, 8.90, 12.25, 4.74), 0x39635e);
+                Mesh.capeCuttings(p, buf, station.capeCuttings(), -.20, -2.44, light);
+                p.popPose();
+            }
             boolean cutting = visit != null && player.getUUID().equals(visit.subject);
             Hair h = cutting ? visit.hair : worn.get(player.getUUID());
             if (h == null
@@ -214,6 +226,7 @@ public final class BarberClient {
                 MultiBufferSource buf,
                 int light,
                 int overlay) {
+            drawFloor(station, p, buf, light);
             if (!station.getBlockState().is(RealmBarber.HEAD.get())) return;
             p.pushPose();
             p.translate(.5, .77, .5);
@@ -241,6 +254,30 @@ public final class BarberClient {
             (cutting ? visit.surface() : HairSurface.of(station.hair, -1))
                     .render(p, buf, light, fall);
             p.popPose();
+        }
+
+        private void drawFloor(StationData station, PoseStack p, MultiBufferSource buf, int light) {
+            var level = station.getLevel();
+            if (level == null || station.floorCuttings().isEmpty()) return;
+            var random = RandomSource.create(station.getBlockPos().asLong());
+            for (int colour : station.floorCuttings()) {
+                double angle = random.nextDouble() * 2 * Math.PI;
+                double radius = .64 + .86 * random.nextDouble();
+                double x = .5 + radius * Math.cos(angle), z = .5 + radius * Math.sin(angle);
+                double scale = .035 + random.nextDouble() * .070;
+                var at = station.getBlockPos().offset((int) Math.floor(x), 0, (int) Math.floor(z));
+                var under = at.below();
+                if (!level.hasChunkAt(at)
+                        || !level.getBlockState(under).isFaceSturdy(level, under, Direction.UP)
+                        || !at.equals(station.getBlockPos())
+                                && !level.getBlockState(at).getCollisionShape(level, at).isEmpty()) continue;
+                p.pushPose();
+                p.translate(x, .015, z);
+                p.mulPose(Axis.YP.rotation((float) angle));
+                Mesh.cuttings(p, buf, Mesh.box(-scale / 2, 0, -.013, scale, .014, .026),
+                        colour, light);
+                p.popPose();
+            }
         }
     }
 }

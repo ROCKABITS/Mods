@@ -131,4 +131,22 @@ final class Mesh {
     static void cloth(PoseStack ps, MultiBufferSource buf, Box b, int rgb) {
         cuboid(ps, buffer(buf, CLOTH), b, FIBRE_UV, 16, rgb, FULL);
     }
+
+    static void cuttings(PoseStack p, MultiBufferSource buf, Box box, int colour, int light) {
+        cuboid(p, buffer(buf, FIBRE), box, FIBRE_UV, 16, colour, light);
+    }
+
+    static void capeCuttings(PoseStack p, MultiBufferSource buf, java.util.List<Integer> colours,
+                              double y, double edge, int light) {
+        var random = net.minecraft.util.RandomSource.create(617);
+        for (int colour : colours) {
+            double x = random.nextDouble() * 7.8 - 3.9;
+            double depth = random.nextDouble() * 3.25 - 1.65;
+            cuttings(p, buf, box(x, y, depth, .27 + random.nextDouble() * .52, .07, .19),
+                    colour, light);
+            if (random.nextBoolean())
+                cuttings(p, buf, box(x, y + random.nextDouble() * 4.5, edge, .37, .13, .07),
+                        colour, light);
+        }
+    }
 }

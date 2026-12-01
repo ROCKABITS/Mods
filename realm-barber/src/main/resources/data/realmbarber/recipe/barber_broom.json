@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["S ", "SW", " W"],
+  "key": {
+    "S": {"item": "minecraft:stick"},
+    "W": {"item": "minecraft:wheat"}
+  },
+  "result": {"id": "realmbarber:barber_broom", "count": 1}
+}

@@ -34,8 +34,12 @@ public final class WorldCut {
     static WorldCut active;
     private static final Minecraft mc = Minecraft.getInstance();
     final UUID token, subject;
+    final boolean lead;
     final BlockPos station;
     final String request;
+    UUID pendingAssistant;
+    String pendingName;
+    boolean team;
     Hair hair;
     int guard, colour = 15, lifted = -1, liftRadius;
     private final Map<String, Integer> sizes = new HashMap<>();
@@ -113,10 +117,22 @@ public final class WorldCut {
         token = d.getUUID("Session");
         subject = d.hasUUID("Subject") ? d.getUUID("Subject") : null;
         station = BlockPos.of(d.getLong("Station"));
-        hair = Hair.load(d.getCompound("Hair"));
+        lead = d.getBoolean("Lead");
+        sync(d);
         request = d.getString("Request");
         guard = Tools.fitted(Tools.clipper(mc.player));
         if (!request.isBlank()) mc.player.displayClientMessage(Component.literal(request), true);
+    }
+
+    void sync(CompoundTag data) {
+        hair = Hair.load(data.getCompound("Hair"));
+        pendingAssistant = data.hasUUID("Pending") ? data.getUUID("Pending") : null;
+        pendingName = data.getString("PendingName");
+        team = data.getBoolean("Team");
+    }
+
+    void answerAssistant(UUID pending, boolean accept) {
+        BarberNet.send(token, "assist", accept ? 1 : 0, new int[0], pending.toString());
     }
 
     void capture(PoseStack p, HairSurface.Fall fall, HairMotion.Sway sway) {
@@ -385,7 +401,7 @@ public final class WorldCut {
             s.alternate = false;
             s.lastTool = tool;
         }
-        if (FINISH.consumeClick()) {
+        if (FINISH.consumeClick() && s.lead) {
             s.command("finish", 0);
             s.stop();
             return;
@@ -511,8 +527,9 @@ public final class WorldCut {
                 g.fill(x, y - 10, x + 6, y - 4, 0xff000000 | Hair.COLOURS[i]);
             }
         }
-        Component keys = tr("work_keys", FINISH.getTranslatedKeyMessage(),
-                STUDIO.getTranslatedKeyMessage());
+        Component keys = s.lead ? tr("work_keys", FINISH.getTranslatedKeyMessage(),
+                STUDIO.getTranslatedKeyMessage())
+                : tr("assist_work_keys", STUDIO.getTranslatedKeyMessage());
         g.drawCenteredString(mc.font, keys, w / 2, 8, 0xfff3ede2);
         Component mirror = tr("mirror.control", MIRROR.getTranslatedKeyMessage(), s.mirrorLabel());
         g.drawCenteredString(mc.font, mirror, w / 2, 21, s.mirrored ? 0xffa8cec1 : 0xffe1dcce);

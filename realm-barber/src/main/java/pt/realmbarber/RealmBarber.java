@@ -100,6 +100,8 @@ public final class RealmBarber {
                 "hand_mirror",
                 ITEMS.register(
                         "hand_mirror", () -> new HandMirror(new Item.Properties().stacksTo(1))));
+        TOOLS.put("barber_broom", ITEMS.register("barber_broom",
+                () -> new BarberBroom(new Item.Properties().stacksTo(1))));
         TABS.register(
                 "tools",
                 () ->

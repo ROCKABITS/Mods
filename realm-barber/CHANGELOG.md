@@ -1,5 +1,12 @@
 # Realm Barber
 
+## 0.5.0 · Minecraft 1.21.1, NeoForge
+
+- Hair clippings fall onto the cape and around the chair. Sneak and use the chair with an empty hand after the haircut to shake the cape. Sweep the nearby floor with a barber broom.
+- A second barber can ask to join a haircut by sneaking and using the chair with an empty hand. The lead confirms the request, both edit the same draft, and the customer approves it once.
+- Team haircuts use a shared undo history. The lead submits the result. Approval splits the total payment equally and gives an odd cent or emerald to the lead.
+- Update the server and all clients together.
+
 ## 0.4.3 · Minecraft 1.21.1, NeoForge
 
 - Press V with the growth tonic selected to choose Length or Volume. Volume builds up hair around the scalp without lengthening the hanging strands.

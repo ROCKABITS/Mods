@@ -22,6 +22,8 @@ import pt.realmbarber.*;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 /** Cursor-driven close-up sharing its mesh and stroke operations with the in-world tools. */
@@ -41,6 +43,7 @@ final class CutScreen extends Screen {
     private List<Integer> guards = List.of();
     private boolean orbit, held, settings, help, waiting, keyboardFocus;
     private int displayedTexture;
+    private UUID displayedRequest;
     private double pointerX, pointerY;
     private int dockY, dockX, dockWidth, cell;
     private static final int INK = 0xffeff3ef, EDGE = 0xffa8cec1, SURFACE = 0xf22b3535;
@@ -71,10 +74,11 @@ final class CutScreen extends Screen {
         }
         visit.studioTool = selection;
         displayedTexture = visit.hair.texture;
+        displayedRequest = visit.pendingAssistant;
         guards = availableGuards();
         if (!guards.isEmpty() && !guards.contains(visit.guard))
             visit.guard = Tools.fitted(Tools.clipper(minecraft.player));
-        int finishWidth = font.width(tr("studio.finish")) + 12;
+        int finishWidth = visit.lead ? font.width(tr("studio.finish")) + 12 : 0;
         cell = Math.clamp((width - finishWidth - 20) / 10, 16, 20);
         dockWidth = (tools.size() + 2) * cell + finishWidth + 4
                 + (!selection.isEmpty() ? cell + 1 : 0);
@@ -151,7 +155,7 @@ final class CutScreen extends Screen {
                 help,
                 this::toggleHelp);
         x += cell + 2;
-        control(
+        if (visit.lead) control(
                 x,
                 dockY,
                 finishWidth,
@@ -172,6 +176,17 @@ final class CutScreen extends Screen {
         control(width - mirrorWidth - 6, 6, mirrorWidth,
                 tr("mirror.control", WorldCut.MIRROR.getTranslatedKeyMessage(), mirror),
                 mirror, ItemStack.EMPTY, -1, visit.mirrored, this::toggleMirror);
+        if (displayedRequest != null) {
+            UUID pending = displayedRequest;
+            var accept = tr("assist_accept");
+            var refuse = tr("assist_refuse");
+            int acceptWidth = font.width(accept) + 12, refuseWidth = font.width(refuse) + 12;
+            int left = (width - acceptWidth - refuseWidth - 3) / 2;
+            control(left, 39, acceptWidth, accept, accept, ItemStack.EMPTY, -1, false,
+                    () -> visit.answerAssistant(pending, true));
+            control(left + acceptWidth + 3, 39, refuseWidth, refuse, refuse, ItemStack.EMPTY, -1, false,
+                    () -> visit.answerAssistant(pending, false));
+        }
         if (settings) addSettings();
     }
 
@@ -421,6 +436,7 @@ final class CutScreen extends Screen {
     public void tick() {
         if (waiting) return;
         if (!tools.equals(carriedTools()) || !guards.equals(availableGuards())
+                || !Objects.equals(displayedRequest, visit.pendingAssistant)
                 || settings && displayedTexture != visit.hair.texture) rebuildWidgets();
         if (held) visit.pass(hit(pointerX, pointerY));
     }
@@ -497,7 +513,7 @@ final class CutScreen extends Screen {
                 && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_SPACE))
             return super.keyPressed(key, scan, mods);
         if (WorldCut.FINISH.matches(key, scan)) {
-            submit("finish");
+            if (visit.lead) submit("finish");
             return true;
         }
         if (WorldCut.CANCEL.matches(key, scan)) {
@@ -584,6 +600,8 @@ final class CutScreen extends Screen {
         if (view.pitch > -35) {
             Mesh.barberCape(pose, g.bufferSource(), skin);
             Mesh.cloth(pose, g.bufferSource(), Mesh.box(-2.7, 4.1, -2.2, 5.4, .9, 4.5), 0xbda77b);
+            if (minecraft.level.getBlockEntity(visit.station) instanceof StationData station)
+                Mesh.capeCuttings(pose, g.bufferSource(), station.capeCuttings(), 4.49, 2.74, Mesh.FULL);
         }
         Mesh.head(pose, g.bufferSource(), skin, outer, Mesh.FULL);
         visit.surface().render(pose, g.bufferSource(), Mesh.FULL, HairSurface.Fall.STANDING);
@@ -630,6 +648,15 @@ final class CutScreen extends Screen {
         p.pushPose();
         p.translate(0, 0, 650);
         g.fill(dockX - 2, dockY - 2, dockX + dockWidth, dockY + 22, 0xef1c2525);
+        if (displayedRequest != null) {
+            var request = tr("assist_question", visit.pendingName);
+            int panel = font.width(request) / 2 + 5;
+            g.fill(width / 2 - panel, 27, width / 2 + panel, 39, SURFACE);
+            g.drawCenteredString(font, request, width / 2, 29, INK);
+        } else if (visit.team) {
+            g.drawCenteredString(font, tr(visit.lead ? "assist_lead" : "assist_partner"),
+                    width / 2, 29, INK);
+        }
         if (tools.isEmpty() && !help)
             g.drawCenteredString(font, tr("studio.no_tools"), width / 2, dockY - 15, INK);
         if (!settings && !help && visit.tool().equals("barber_comb"))

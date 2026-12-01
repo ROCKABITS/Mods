@@ -4,6 +4,10 @@ import net.minecraft.network.chat.Component;
 
 /** Emerald prices are item counts. Wallet prices are always stored in integer cents. */
 public record HaircutPrice(boolean wallet, long amount) {
+    long assistantShare() {
+        return amount / 2;
+    }
+
     public static HaircutPrice parse(boolean wallet, String input) {
         if (wallet) return new HaircutPrice(true, OriginsWallet.parse(input));
         if (!input.matches("[0-9]{1,2}")) throw new IllegalArgumentException();

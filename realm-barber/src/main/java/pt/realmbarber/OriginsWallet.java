@@ -31,20 +31,25 @@ final class OriginsWallet {
      * Returns the native wallet error key on rejection. Both updated profiles are calculated by the
      * same operation Origins uses for /rp pay before either is installed.
      */
-    static String pay(ServerPlayer client, ServerPlayer barber, long cents) {
-        Wallet.Transfer transfer;
+    static String pay(ServerPlayer client, ServerPlayer barber, ServerPlayer assistant, long cents,
+                      long assistantPay) {
+        Wallet.Transfer transfer, second;
         try {
             transfer =
                     Wallet.transfer(
                             client.getData(ModAttachments.PROFILE),
                             barber.getData(ModAttachments.PROFILE),
-                            cents);
+                            cents - assistantPay);
+            second = assistantPay == 0 ? null
+                    : Wallet.transfer(transfer.sender(), assistant.getData(ModAttachments.PROFILE),
+                            assistantPay);
         } catch (IllegalArgumentException failure) {
             return TranslationCatalog.ERRORS.getOrDefault(
                     failure.getMessage(), "error.cronicasrp.action_failed");
         }
-        client.setData(ModAttachments.PROFILE, transfer.sender());
+        client.setData(ModAttachments.PROFILE, second == null ? transfer.sender() : second.sender());
         barber.setData(ModAttachments.PROFILE, transfer.receiver());
+        if (second != null) assistant.setData(ModAttachments.PROFILE, second.receiver());
         return "";
     }
 

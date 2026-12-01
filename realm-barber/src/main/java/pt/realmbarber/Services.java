@@ -30,6 +30,8 @@ public final class Services {
 
     private static final class Visit {
         final UUID id = UUID.randomUUID(), barber, client;
+        UUID assistant, pending, lastEditor;
+        long pendingUntil;
         final StationData station;
         final ServerLevel level;
         final Direction initialFacing;
@@ -40,8 +42,9 @@ public final class Services {
         final boolean walletAvailable;
         HaircutPrice price;
         long touched, strokeTick = -1;
-        int edits;
-        boolean newGesture = true, watchDirty = false, actorDirty = false;
+        final Map<UUID, Integer> edits = new HashMap<>();
+        final Set<UUID> actorDirty = new HashSet<>();
+        boolean watchDirty;
         String request = "";
 
         Visit(ServerPlayer b, ServerPlayer c, StationData st) {
@@ -64,14 +67,10 @@ public final class Services {
         }
 
         boolean valid() {
-            var b = player(barber);
             BlockPos pos = station.getBlockPos();
             if (station.isRemoved()
-                    || b == null
-                    || b.level() != level
-                    || !b.isAlive()
-                    || b.isSpectator()
-                    || b.distanceToSqr(pos.getCenter()) > 36
+                    || !nearby(player(barber))
+                    || assistant != null && !nearby(player(assistant))
                     || !level.hasChunkAt(pos)
                     || level.getBlockEntity(pos) != station) return false;
             if (client == null) return true;
@@ -83,15 +82,28 @@ public final class Services {
                     && seat.anchor().equals(pos);
         }
 
-        boolean involves(UUID p) {
-            return barber.equals(p) || p.equals(client);
+        boolean nearby(ServerPlayer p) {
+            return p != null && p.level() == level && p.isAlive() && !p.isSpectator()
+                    && p.distanceToSqr(station.getBlockPos().getCenter()) <= 36;
         }
 
-        void snapshot() {
-            if (!newGesture) return;
+        boolean edits(UUID p) {
+            return barber.equals(p) || p.equals(assistant);
+        }
+
+        boolean involves(UUID p) {
+            return edits(p) || p.equals(client);
+        }
+
+        void begin(UUID actor) {
+            if (actor.equals(lastEditor)) lastEditor = null;
+        }
+
+        void snapshot(UUID actor) {
+            if (actor.equals(lastEditor)) return;
             if (undo.size() >= 24) undo.removeLast();
             undo.push(draft.copy());
-            newGesture = false;
+            lastEditor = actor;
         }
     }
 
@@ -130,12 +142,20 @@ public final class Services {
         t.putBoolean("Wallet", v.price.wallet());
         t.putBoolean("WalletAvailable", v.walletAvailable);
         t.putString("Request", v.request);
+        t.putBoolean("Lead", v.barber.equals(p.getUUID()));
+        t.putBoolean("Team", v.assistant != null);
+        if (v.barber.equals(p.getUUID()) && v.player(v.pending) instanceof ServerPlayer requester) {
+            t.putUUID("Pending", v.pending);
+            t.putString("PendingName", requester.getGameProfile().getName());
+        }
+        var assistant = v.player(v.assistant);
+        if (assistant != null) t.putString("Assistant", assistant.getGameProfile().getName());
         t.put("Original", v.original.save());
         t.putBoolean(
                 "Existing",
                 v.client == null
                         || StyleBook.get(v.level.getServer()).worn(v.client) != null);
-        var other = v.player(p.getUUID().equals(v.barber) ? v.client : v.barber);
+        var other = v.player(v.edits(p.getUUID()) ? v.client : v.barber);
         t.putString("Other", other == null ? "" : other.getGameProfile().getName());
         BarberNet.send(p, t);
     }
@@ -152,6 +172,17 @@ public final class Services {
             return;
         var level = b.serverLevel();
         for (var v : List.copyOf(visits.values())) if (!v.valid()) end(v, "cancelled");
+        var occupied = visits.values().stream().filter(v -> v.station == station).findFirst().orElse(null);
+        if (occupied != null && b.isShiftKeyDown() && occupied.phase == Phase.WORK
+                && occupied.client != null && occupied.assistant == null && occupied.nearby(b)
+                && visits.values().stream().noneMatch(v -> v.involves(b.getUUID()))) {
+            requestAssist(occupied, b);
+            return;
+        }
+        if (occupied == null && b.isShiftKeyDown() && station.shakeCape()) {
+            feedback(b, "cape_shaken");
+            return;
+        }
         if (visits.values().stream()
                 .anyMatch(v -> v.station == station || v.involves(b.getUUID()))) {
             feedback(b, "busy");
@@ -198,6 +229,39 @@ public final class Services {
         } else show(v, b, client == null ? "work" : "quote");
     }
 
+    private static void requestAssist(Visit v, ServerPlayer requester) {
+        if (v.pending != null) {
+            feedback(requester, "assist_pending");
+            return;
+        }
+        v.pending = requester.getUUID();
+        v.pendingUntil = v.level.getGameTime() + 600;
+        var lead = v.player(v.barber);
+        lead.displayClientMessage(Component.translatable("barber.assist_notice",
+                requester.getGameProfile().getName()), true);
+        feedback(requester, "assist_requested");
+        show(v, lead, "sync");
+    }
+
+    private static void reviewAssist(Visit v, ServerPlayer lead, BarberNet.Action action) {
+        if (!lead.getUUID().equals(v.barber) || v.pending == null
+                || !v.pending.toString().equals(action.note())) return;
+        var candidate = v.player(v.pending);
+        v.pending = null;
+        if (action.value() == 1 && v.assistant == null && v.nearby(candidate)
+                && visits.values().stream().noneMatch(visit -> visit.involves(candidate.getUUID()))) {
+            if (v.price.wallet() && v.price.assistantShare() > 0 && !OriginsWallet.hasAccount(candidate)) {
+                feedback(lead, "assist_wallet");
+                feedback(candidate, "assist_wallet");
+            } else {
+                v.assistant = candidate.getUUID();
+                show(v, candidate, "work");
+                show(v, v.player(v.client), "watch");
+            }
+        } else feedback(candidate, "assist_closed");
+        show(v, lead, "sync");
+    }
+
     static void act(ServerPlayer p, BarberNet.Action a) {
         Visit v = visits.get(a.session());
         if (a.action().startsWith("lib_")) {
@@ -209,7 +273,8 @@ public final class Services {
             end(v, "cancelled");
             return;
         }
-        boolean barber = v.barber.equals(p.getUUID());
+        UUID actor = p.getUUID();
+        boolean barber = v.edits(actor);
         if (a.action().equals("cancel")) {
             end(v, "cancelled");
             return;
@@ -248,7 +313,7 @@ public final class Services {
             show(v, p, "work");
             return;
         }
-        if (a.action().equals("quote") && v.phase == Phase.QUOTE) {
+        if (a.action().equals("quote") && v.phase == Phase.QUOTE && actor.equals(v.barber)) {
             boolean wallet = a.value() == 1;
             if (a.value() != 0 && !wallet || wallet && !v.walletAvailable) return;
             HaircutPrice offer;
@@ -273,21 +338,25 @@ public final class Services {
             return;
         }
         if (v.phase != Phase.WORK) return;
+        if (a.action().equals("assist")) {
+            reviewAssist(v, p, a);
+            return;
+        }
         long now = v.level.getGameTime();
         v.touched = now;
         if (v.strokeTick != now) {
             v.strokeTick = now;
-            v.edits = 0;
+            v.edits.clear();
         }
-        if ((v.edits += 1 + a.cells().length) > 128) {
-            v.actorDirty = true;
+        if (v.edits.merge(actor, 1 + a.cells().length, Integer::sum) > 128) {
+            v.actorDirty.add(actor);
             return;
         }
         switch (a.action()) {
-            case "begin" -> v.newGesture = true;
+            case "begin" -> v.begin(actor);
             case "guard" -> ClipperGuard.fit(p, a.value());
             case "turn" -> {
-                if (a.value() < 0 || a.value() > 3) return;
+                if (!actor.equals(v.barber) || a.value() < 0 || a.value() > 3) return;
                 Direction facing = v.initialFacing;
                 for (int i = 0; i < a.value(); i++) facing = facing.getClockWise();
                 v.level.setBlock(
@@ -306,7 +375,7 @@ public final class Services {
             case "undo" -> {
                 if (!v.undo.isEmpty()) {
                     v.draft = v.undo.pop();
-                    v.newGesture = true;
+                    v.lastEditor = null;
                     show(v, p, "sync");
                     v.watchDirty = true;
                 }
@@ -316,21 +385,25 @@ public final class Services {
                         && a.value() < Hair.TEXTURE_COUNT
                         && v.draft.texture != a.value()
                         && Tools.has(p, "barber_comb")) {
-                    v.newGesture = true;
-                    v.snapshot();
+                    v.begin(actor);
+                    v.snapshot(actor);
                     v.draft.texture = a.value();
                     v.watchDirty = true;
                 }
                 show(v, p, "sync");
             }
             case "finish" -> {
+                if (!actor.equals(v.barber)) return;
                 if (v.client == null) {
                     v.station.finish(v.draft);
                     end(v, "saved");
                 } else {
                     v.phase = Phase.REVIEW;
+                    feedback(v.player(v.pending), "assist_closed");
+                    v.pending = null;
                     show(v, v.player(v.client), "review");
                     show(v, p, "wait");
+                    show(v, v.player(v.assistant), "wait");
                 }
             }
             case "cut", "cut_mirror" -> {
@@ -343,7 +416,11 @@ public final class Services {
                     return;
                 }
                 if (a.cells().length == 0) return;
-                v.snapshot();
+                v.snapshot(actor);
+                Hair before = switch (op) {
+                    case CLIP, BLEND, DETAIL, SHEAR, RAZOR, STENCIL -> v.draft.copy();
+                    default -> null;
+                };
                 boolean mirrored = a.action().equals("cut_mirror");
                 for (int cell : a.cells()) {
                     boolean changed = mirrored
@@ -351,6 +428,7 @@ public final class Services {
                             : v.draft.apply(op, cell, setting);
                     v.watchDirty |= changed;
                 }
+                if (before != null) v.station.cuttings(before.removedBy(v.draft), v.player(v.client));
             }
         }
     }
@@ -359,7 +437,7 @@ public final class Services {
         UUID id = player.getUUID();
         if (player.isSpectator() || !player.isAlive()) return;
         if (visit != null) {
-            if (!visit.barber.equals(id) || visit.phase != Phase.WORK || !visit.valid()) return;
+            if (!visit.edits(id) || visit.phase != Phase.WORK || !visit.valid()) return;
         } else if (!MIRROR.equals(action.session())
                 || visits.values().stream().anyMatch(v -> v.involves(id))) return;
         int now = player.server.getTickCount();
@@ -419,8 +497,8 @@ public final class Services {
                     current = replacement;
                     notice = "equipped";
                 } else {
-                    visit.newGesture = true;
-                    visit.snapshot();
+                    visit.begin(id);
+                    visit.snapshot(id);
                     visit.draft = replacement;
                     visit.watchDirty = true;
                     show(visit, player, "sync");
@@ -447,11 +525,13 @@ public final class Services {
     private static void settle(Visit v, ServerPlayer client) {
         ServerPlayer b = v.player(v.barber);
         if (b == null) return;
+        ServerPlayer assistant = v.player(v.assistant);
+        long assistantPay = assistant == null ? 0 : v.price.assistantShare();
         if (v.price.amount() > 0) {
             String error =
                     v.price.wallet()
-                            ? OriginsWallet.pay(client, b, v.price.amount())
-                            : payEmeralds(client, b, Math.toIntExact(v.price.amount()));
+                            ? OriginsWallet.pay(client, b, assistant, v.price.amount(), assistantPay)
+                            : payEmeralds(client, b, assistant, (int) v.price.amount(), (int) assistantPay);
             if (!error.isEmpty()) {
                 paymentError(v, client, error);
                 return;
@@ -464,6 +544,7 @@ public final class Services {
         if (v.price.wallet() && v.price.amount() > 0) {
             OriginsWallet.sync(client);
             OriginsWallet.sync(b);
+            if (assistantPay > 0) OriginsWallet.sync(assistant);
         }
     }
 
@@ -473,7 +554,8 @@ public final class Services {
         BarberNet.send(player, notice);
     }
 
-    private static String payEmeralds(ServerPlayer client, ServerPlayer barber, int price) {
+    private static String payEmeralds(ServerPlayer client, ServerPlayer barber, ServerPlayer assistant,
+                                      int price, int assistantPay) {
         var inventory = client.getInventory();
         int funds =
                 inventory.items.stream()
@@ -493,15 +575,22 @@ public final class Services {
             }
         }
         inventory.setChanged();
-        var pay = new ItemStack(Items.EMERALD, price);
+        giveEmeralds(barber, price - assistantPay);
+        if (assistantPay > 0) giveEmeralds(assistant, assistantPay);
+        return "";
+    }
+
+    private static void giveEmeralds(ServerPlayer barber, int amount) {
+        var pay = new ItemStack(Items.EMERALD, amount);
         barber.addItem(pay);
         if (!pay.isEmpty()) barber.drop(pay, false);
-        return "";
     }
 
     private static void end(Visit v, String why) {
         visits.remove(v.id);
-        for (var p : new ServerPlayer[] {v.player(v.barber), v.player(v.client)})
+        v.station.flushCuttings();
+        feedback(v.player(v.pending), "assist_closed");
+        for (var p : new ServerPlayer[] {v.player(v.barber), v.player(v.client), v.player(v.assistant)})
             if (p != null) {
                 var t = view("close", v.id, null, null);
                 BarberNet.send(p, t);
@@ -528,8 +617,11 @@ public final class Services {
     public static void chooseDummy(
             net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
         if (e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
-                || !e.getEntity().isShiftKeyDown()
-                || !e.getLevel().getBlockState(e.getPos()).is(RealmBarber.HEAD.get())) return;
+                || !e.getEntity().isShiftKeyDown()) return;
+        var state = e.getLevel().getBlockState(e.getPos());
+        if (!state.is(RealmBarber.HEAD.get())
+                && !(state.is(RealmBarber.CHAIR.get()) && e.getItemStack().isEmpty())) return;
+        if (e.getItemStack().is(RealmBarber.TOOLS.get("barber_broom").get())) return;
         if (e.getEntity() instanceof ServerPlayer p) interact(p, e.getPos());
         e.setCancellationResult(
                 net.minecraft.world.InteractionResult.sidedSuccess(e.getLevel().isClientSide));
@@ -581,14 +673,23 @@ public final class Services {
                     || v.level.getGameTime() - v.touched > (v.phase == Phase.WORK ? 12000 : 2400))
                 end(v, "cancelled");
             else if (v.phase == Phase.WORK) {
+                v.station.flushCuttings();
                 if (v.watchDirty) {
                     v.watchDirty = false;
                     show(v, v.player(v.client), "sync");
+                    if (v.assistant != null) {
+                        v.actorDirty.add(v.barber);
+                        v.actorDirty.add(v.assistant);
+                    }
                 }
-                if (v.actorDirty) {
-                    v.actorDirty = false;
-                    show(v, v.player(v.barber), "sync");
+                if (v.pending != null
+                        && (v.level.getGameTime() >= v.pendingUntil || !v.nearby(v.player(v.pending)))) {
+                    feedback(v.player(v.pending), "assist_closed");
+                    v.pending = null;
+                    v.actorDirty.add(v.barber);
                 }
+                for (UUID actor : v.actorDirty) show(v, v.player(actor), "sync");
+                v.actorDirty.clear();
             }
         }
         if (tick % 20 == 0) server.getPlayerList().getPlayers().forEach(Services::growWorn);

@@ -1,8 +1,8 @@
-# Realm Barber 0.4.3
+# Realm Barber 0.5.0
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.4.3-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.4.3-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.5.0-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.5.0-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
 
@@ -57,6 +57,14 @@ O cliente senta-se na cadeira com o botão direito. O barbeiro clica no cliente 
 O cliente vê a moeda e o preço no convite, escreve o pedido e aceita a visita.
 
 O cliente vê o progresso ao vivo e pode rodar a sua vista. Ao terminar, pode segurar **Espaço** para comparar com o original. Se aprovar, o servidor transfere o valor combinado para o barbeiro e guarda o novo penteado. Se faltar saldo, o cliente pode tentar novamente ou cancelar. As moedas e notas físicas do Realm Origins podem ser depositadas na carteira antes do corte. Recusar, sair da cadeira ou desligar antes da aprovação cancela a visita. As alterações aceites ficam visíveis aos restantes jogadores. O **espelho de mão** permite voltar a ver o resultado. Um capacete cobre o cabelo enquanto estiver equipado.
+
+### Cortar em dupla
+
+Durante o corte, um segundo barbeiro pode agachar-se e clicar na cadeira com a mão vazia para pedir para ajudar. O barbeiro principal usa **Aceitar ajuda** na vista de corte. Ambos trabalham no mesmo rascunho com as ferramentas que trazem. **Ctrl+Z** desfaz a última alteração da dupla. O principal envia o resultado e o cliente aprova uma vez. O preço total é dividido ao meio em euros ou esmeraldas. Se sobrar um cêntimo ou uma esmeralda, fica para o principal. Ambos os barbeiros devem ficar junto à cadeira até à aprovação.
+
+### Limpar as aparas
+
+As aparas ficam na capa e no chão à volta da cadeira. Depois do corte, agacha-te e clica na cadeira com a mão vazia para sacudir a capa. Fabrica a **vassoura de barbeiro** com paus e trigo e usa-a no chão junto à cadeira para varreres as aparas.
 
 O cabelo do mod é uma camada 3D sobre a skin. Ao rapar uma zona, ficam visíveis os pixels originais da skin nessa zona.
 

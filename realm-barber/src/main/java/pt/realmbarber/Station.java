@@ -69,6 +69,8 @@ public final class Station extends Block implements EntityBlock {
             Player player,
             InteractionHand hand,
             BlockHitResult hit) {
+        if (item.is(RealmBarber.TOOLS.get("barber_broom").get()))
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (player instanceof ServerPlayer sp) Services.interact(sp, p);
         return ItemInteractionResult.sidedSuccess(l.isClientSide);
     }
