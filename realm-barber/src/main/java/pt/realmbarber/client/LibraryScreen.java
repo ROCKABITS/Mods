@@ -19,6 +19,7 @@ import org.joml.Vector3f;
 import pt.realmbarber.BarberNet;
 import pt.realmbarber.Hair;
 import pt.realmbarber.HairPreset;
+import pt.realmbarber.PortableCut;
 
 import java.util.*;
 
@@ -74,7 +75,7 @@ final class LibraryScreen extends Screen {
                 .map(tag -> Choice.read((CompoundTag) tag)).toList();
         if (data.contains("Lookup", Tag.TAG_COMPOUND)) {
             var match = Choice.read(data.getCompound("Lookup"));
-            if (match.key().equalsIgnoreCase(code.strip())) lookup = match;
+            if (data.getString("LookupInput").equals(code.strip())) lookup = match;
         }
         String stored = data.getString("Selected");
         String status = data.getString("Notice");
@@ -121,20 +122,22 @@ final class LibraryScreen extends Screen {
         int bottom = y + h - 24;
         if (choice != null) {
             String label = visit == null ? "equip" : "apply";
+            String reference = tab == Tab.CODE ? code.strip() : choice.key();
             var apply = button(text(label), right, bottom, previewWidth,
-                    () -> send("apply", choice.preset() ? 1 : 0, choice.key()));
+                    () -> send("apply", choice.preset() ? 1 : 0, reference));
             if (tab == Tab.CODE) codeApply = apply;
             if (!choice.preset() && tab == Tab.SAVED) {
                 int half = (previewWidth - 3) / 2;
                 button(text("copy"), right, bottom - 21, half, () -> {
-                    minecraft.keyboardHandler.setClipboard(choice.key());
+                    minecraft.keyboardHandler.setClipboard(
+                            PortableCut.encode(choice.name().getString(), choice.hair()));
                     notice = text("copied");
                 });
                 button(text("remove"), right + half + 3, bottom - 21, previewWidth - half - 3,
                         () -> send("remove", 0, choice.key()));
             } else if (tab == Tab.CODE) {
                 codeSave = button(text("import"), right, bottom - 21, previewWidth,
-                        () -> send("import", 0, choice.key()));
+                        () -> send("import", 0, reference));
                 codeSave.active = saved.stream().noneMatch(entry -> entry.key().equals(choice.key()));
             }
         }
@@ -202,7 +205,7 @@ final class LibraryScreen extends Screen {
 
     private void addCode() {
         var input = new EditBox(font, left, y + 55, listWidth, 18, text("key"));
-        input.setMaxLength(12);
+        input.setMaxLength(PortableCut.MAX_CODE_LENGTH);
         input.setHint(text("key"));
         input.setValue(code);
         addRenderableWidget(input);
@@ -245,7 +248,7 @@ final class LibraryScreen extends Screen {
             drawPreview(g, choice.hair());
             g.drawCenteredString(font, shorten(choice.name(), previewWidth - 6),
                     right + previewWidth / 2, y + 54, INK);
-            if (!choice.preset())
+            if (!choice.preset() && !choice.key().isEmpty())
                 g.drawCenteredString(font, choice.key(), right + previewWidth / 2,
                         y + h - 65, MUTED);
         }

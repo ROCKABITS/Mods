@@ -1,5 +1,12 @@
 # Realm Barber
 
+## 0.3.2 · Minecraft 1.21.1, NeoForge
+
+- Copy a portable code from any saved cut and paste it into the library in another world or server.
+- Portable codes keep the cut name, lengths, colours, texture and details. Save a copy, equip the style or apply it to a draft.
+- Existing short keys can still be used in their original world. Open a saved cut and copy its portable code to share it across worlds.
+- Update the server and all clients together.
+
 ## 0.3.1 · Minecraft 1.21.1, NeoForge
 
 - Hair clippers and the detail trimmer now hum while selected during a haircut. Separate recordings play when a pass actually cuts hair.

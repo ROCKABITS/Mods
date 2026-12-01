@@ -43,6 +43,19 @@ final class CutLibrary {
         return cuts.get(normalize(key));
     }
 
+    Cut resolve(UUID player, String code) {
+        String reference = code.strip();
+        if (reference.length() == KEY_LENGTH) return find(reference);
+        var portable = PortableCut.decode(reference);
+        if (portable == null) return null;
+        for (var key : keys(player)) {
+            var stored = cuts.get(key);
+            if (stored.name().equals(portable.name()) && stored.hair.same(portable.hair()))
+                return stored;
+        }
+        return new Cut("", portable.name(), portable.hair());
+    }
+
     boolean full(UUID player) {
         return keys(player).size() >= CAPACITY;
     }

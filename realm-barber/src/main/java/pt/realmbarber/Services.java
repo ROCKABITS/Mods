@@ -368,15 +368,17 @@ public final class Services {
                 }
             }
             case "lib_lookup" -> {
-                lookup = library.find(action.note());
+                lookup = library.resolve(id, action.note());
                 if (lookup == null) notice = "unknown";
             }
             case "lib_import" -> {
-                lookup = library.find(action.note());
+                lookup = library.resolve(id, action.note());
                 if (lookup == null) notice = "unknown";
                 else if (library.contains(id, lookup)) notice = "already_saved";
-                else if (!library.collect(id, lookup)) notice = "full";
+                else if (library.full(id)) notice = "full";
                 else {
+                    if (lookup.key().isEmpty()) lookup = library.save(id, lookup.name(), lookup.hair());
+                    else library.collect(id, lookup);
                     book.setDirty();
                     notice = "imported";
                 }
@@ -389,7 +391,7 @@ public final class Services {
                 }
             }
             case "lib_apply" -> {
-                var cut = action.value() == 0 ? library.find(action.note()) : null;
+                var cut = action.value() == 0 ? library.resolve(id, action.note()) : null;
                 Hair replacement = action.value() == 1
                         ? HairPreset.find(action.note()) : cut == null ? null : cut.hair();
                 if (replacement == null) notice = "unknown";
@@ -417,7 +419,10 @@ public final class Services {
         library.list(id).forEach(cut -> entries.add(cut.tag()));
         tag.put("Cuts", entries);
         if (selected != null) tag.putString("Selected", selected.key());
-        if (lookup != null) tag.put("Lookup", lookup.tag());
+        if (lookup != null) {
+            tag.put("Lookup", lookup.tag());
+            tag.putString("LookupInput", action.note().strip());
+        }
         tag.putString("Notice", notice);
         BarberNet.send(player, tag);
     }

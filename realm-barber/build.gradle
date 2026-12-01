@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.148'
 }
-version = '0.3.1'
+version = '0.3.2'
 group = 'pt.realmbarber'
 base { archivesName = 'realm-barber' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)

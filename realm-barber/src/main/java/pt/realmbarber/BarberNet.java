@@ -21,15 +21,21 @@ public final class BarberNet {
                             b.writeUtf(a.action, 20);
                             b.writeInt(a.value);
                             b.writeVarIntArray(a.cells);
-                            b.writeUtf(a.note, 96);
+                            b.writeUtf(a.note, noteLength(a.action));
                         },
-                        b ->
-                                new Action(
-                                        b.readUUID(),
-                                        b.readUtf(20),
-                                        b.readInt(),
-                                        b.readVarIntArray(32),
-                                        b.readUtf(96)));
+                        b -> {
+                            UUID session = b.readUUID();
+                            String action = b.readUtf(20);
+                            return new Action(session, action, b.readInt(), b.readVarIntArray(32),
+                                    b.readUtf(noteLength(action)));
+                        });
+
+        private static int noteLength(String action) {
+            return switch (action) {
+                case "lib_lookup", "lib_import", "lib_apply" -> PortableCut.MAX_CODE_LENGTH;
+                default -> 96;
+            };
+        }
 
         @Override
         public Type<Action> type() {
@@ -49,7 +55,7 @@ public final class BarberNet {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var reg = event.registrar("5");
+        var reg = event.registrar("6");
         reg.playToServer(
                 Action.TYPE,
                 Action.CODEC,
