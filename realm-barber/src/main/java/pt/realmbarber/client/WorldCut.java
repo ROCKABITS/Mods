@@ -157,7 +157,8 @@ public final class WorldCut {
     }
 
     String tool() {
-        return studioTool == null ? Tools.held(mc.player.getMainHandItem()) : studioTool;
+        if (studioTool == null) return Tools.held(mc.player.getMainHandItem());
+        return !studioTool.isEmpty() && Tools.has(mc.player, studioTool) ? studioTool : "";
     }
 
     private Hair.Stroke operation(String tool) {

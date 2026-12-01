@@ -20,7 +20,6 @@ public final class Tools {
     }
 
     public static boolean has(Player p, Item item) {
-        if (p.isCreative()) return true;
         for (var stack : p.getInventory().items) if (stack.is(item)) return true;
         return p.getOffhandItem().is(item);
     }

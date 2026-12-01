@@ -1,5 +1,9 @@
 # Realm Barber
 
+## 0.3.4 · Minecraft 1.21.1, NeoForge
+
+- The cutting toolbar only shows tools you carry, even in Creative mode. Available tools and clipper guards update when your inventory changes.
+
 ## 0.3.3 · Minecraft 1.21.1, NeoForge
 
 - Press M or use the Mirror button in the cutting view to repeat each stroke on the opposite side of the head. Works on practice heads and players, including detail lines, dyes and facial hair.

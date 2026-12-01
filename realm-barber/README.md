@@ -1,8 +1,8 @@
-# Realm Barber 0.3.3
+# Realm Barber 0.3.4
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.3.3-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.3.3-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.3.4-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.3.4-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
 
@@ -25,7 +25,7 @@ A máquina de cortar e o trimmer têm um som de motor em vazio enquanto estão s
 ## Experimentar sozinho
 
 1. Instala o JAR em `mods`. Em multijogador, instala a mesma versão no servidor e nos clientes.
-2. Abre o separador **Realm Barber** no criativo ou usa `/barber kit` com permissões de operador. Em sobrevivência há receitas na bancada. Coloca as ferramentas que queres usar na barra rápida.
+2. Em sobrevivência, fabrica as ferramentas na bancada. No criativo, pega nelas no separador **Realm Barber** ou usa `/barber kit` com permissões de operador. A vista de corte mostra apenas as ferramentas que tens no inventário ou na mão secundária. Para cortar diretamente no mundo, coloca as ferramentas na barra rápida.
 3. Coloca a cabeça de treino no chão ou sobre uma bancada. O modelo inicial é o Steve. **Shift + botão direito** abre a lista com o Steve, a tua skin e os jogadores online. Escolher um modelo começa a prática. Um clique direito normal começa logo com a skin atual.
 4. Na vista de corte, escolhe a ferramenta na barra em baixo e arrasta o rato diretamente sobre a cabeça. O botão ao lado das ferramentas abre as larguras de 1, 3 e 5 px, além dos pentes da máquina ou da paleta do pincel. **B** também muda a largura. Cada ferramenta conserva o tamanho escolhido durante a visita. O pente de encaixe da máquina define o comprimento e a largura define a área de cada passagem. Arrasta com o botão direito ou usa as setas para rodares a cabeça, até por baixo do queixo. **Esc** volta ao mundo para andares à volta do modelo. **G** alterna entre o mundo e a vista de corte durante a visita.
 5. Clica em **Terminar** ou carrega em **Enter** para guardar ou em **Backspace** para cancelar. A cabeça conserva o penteado e a skin ao ser recolhida. Treinar na aparência de alguém só altera a cabeça de treino.

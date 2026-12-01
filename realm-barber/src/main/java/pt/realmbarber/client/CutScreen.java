@@ -21,6 +21,7 @@ import org.lwjgl.glfw.GLFW;
 import pt.realmbarber.*;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 /** Cursor-driven close-up sharing its mesh and stroke operations with the in-world tools. */
 final class CutScreen extends Screen {
@@ -35,6 +36,8 @@ final class CutScreen extends Screen {
                     "growth_tonic");
     private final WorldCut visit;
     private final HeadView view = new HeadView();
+    private List<String> tools = List.of();
+    private List<Integer> guards = List.of();
     private boolean orbit, held, settings, help, waiting, keyboardFocus;
     private double pointerX, pointerY;
     private int dockY, dockX, dockWidth, cell;
@@ -57,47 +60,46 @@ final class CutScreen extends Screen {
     @Override
     protected void init() {
         endStroke();
-        if (visit.studioTool == null) {
-            String heldTool = visit.tool();
-            visit.studioTool =
-                    TOOLS.contains(heldTool)
-                            ? heldTool
-                            : TOOLS.stream()
-                                    .filter(id -> Tools.has(minecraft.player, id))
-                                    .findFirst()
-                                    .orElse("");
+        tools = carriedTools();
+        String selection = visit.tool();
+        if (!tools.contains(selection)) {
+            selection = tools.isEmpty() ? "" : tools.getFirst();
+            settings = false;
+            visit.alternate = false;
         }
+        visit.studioTool = selection;
+        guards = availableGuards();
+        if (!guards.isEmpty() && !guards.contains(visit.guard))
+            visit.guard = Tools.fitted(Tools.clipper(minecraft.player));
         int finishWidth = font.width(tr("studio.finish")) + 12;
         cell = Math.clamp((width - finishWidth - 20) / 10, 16, 20);
-        dockWidth = 9 * cell + finishWidth + 6 + (!visit.tool().isEmpty() ? cell + 1 : 0);
+        dockWidth = (tools.size() + 2) * cell + finishWidth + 4
+                + (!selection.isEmpty() ? cell + 1 : 0);
         dockX = (width - dockWidth) / 2;
         dockY = height - 24;
         frame();
         int x = dockX;
-        for (var id : TOOLS) {
+        for (var id : tools) {
             var item = RealmBarber.stack(id);
-            boolean selected = id.equals(visit.tool());
-            var b =
-                    control(
-                            x,
-                            dockY,
-                            cell - 1,
-                            item.getHoverName(),
-                            Component.empty(),
-                            item,
-                            -1,
-                            selected,
-                            () -> {
-                                if (id.equals(visit.tool())) settings = !settings;
-                                else {
-                                    visit.studioTool = id;
-                                    visit.alternate = false;
-                                    settings = false;
-                                }
-                                help = false;
-                                rebuildWidgets();
-                            });
-            b.active = Tools.has(minecraft.player, id);
+            control(
+                    x,
+                    dockY,
+                    cell - 1,
+                    item.getHoverName(),
+                    Component.empty(),
+                    item,
+                    -1,
+                    id.equals(selection),
+                    () -> {
+                        if (id.equals(visit.tool())) settings = !settings;
+                        else {
+                            visit.studioTool = id;
+                            visit.alternate = false;
+                            settings = false;
+                        }
+                        help = false;
+                        rebuildWidgets();
+                    });
             x += cell;
         }
         if (!visit.tool().isEmpty()) {
@@ -170,6 +172,18 @@ final class CutScreen extends Screen {
         if (settings) addSettings();
     }
 
+    private List<String> carriedTools() {
+        return TOOLS.stream().filter(id -> Tools.has(minecraft.player, id)).toList();
+    }
+
+    private List<Integer> availableGuards() {
+        if (!visit.tool().equals("hair_clipper")) return List.of();
+        return IntStream.rangeClosed(0, 3)
+                .filter(guard -> Tools.allowed(minecraft.player, Hair.Stroke.CLIP, guard))
+                .boxed()
+                .toList();
+    }
+
     private void frame() {
         double bottom = Math.max(7, visit.surface().lowestTip);
         view.scale = Math.max(1, Math.min((width - 16) / 16., (dockY - 10) / (bottom + 8)));
@@ -184,7 +198,7 @@ final class CutScreen extends Screen {
         };
     }
 
-    private Button control(
+    private void control(
             int x,
             int y,
             int w,
@@ -208,7 +222,6 @@ final class CutScreen extends Screen {
                         if (selected) g.fill(left + 2, top + 17, left + w - 2, top + 19, EDGE);
                         if (!item.isEmpty()) {
                             g.renderItem(item, left + (w - 16) / 2, top + 1);
-                            if (!active) g.fill(left, top, left + w, top + 20, 0xbb242a2b);
                         } else if (rgb >= 0) {
                             g.fill(
                                     left + w / 2 - 5,
@@ -218,51 +231,50 @@ final class CutScreen extends Screen {
                                     0xff000000 | rgb);
                         } else
                             g.drawCenteredString(
-                                    font, text, left + w / 2, top + 6, active ? INK : 0xffa5a5a5);
+                                    font, text, left + w / 2, top + 6, INK);
                         if (isFocused() && keyboardFocus)
                             g.renderOutline(left, top, w, 20, 0xfff3eee3);
                     }
                 };
         if (!text.equals(label)) b.setTooltip(Tooltip.create(label));
-        return addRenderableWidget(b);
+        addRenderableWidget(b);
     }
 
     private void addSettings() {
         String tool = visit.tool();
         boolean brush = tool.equals("tint_brush"), clip = tool.equals("hair_clipper");
-        int count = brush ? 16 : clip ? 4 : 0, columns = brush ? 8 : 6;
+        int count = brush ? 16 : guards.size(), columns = brush ? 8 : 6;
         int span = columns * cell;
-        int left = Math.clamp(dockX + 7 * cell - span / 2, 4, Math.max(4, width - span - 4));
+        int left = Math.clamp(dockX + tools.size() * cell - span / 2, 4,
+                Math.max(4, width - span - 4));
         int sizeY = dockY - (adjustable() ? 44 : 23);
         int colourTop = sizeY - 21 * ((count + 7) / 8);
         for (int i = 0; i < count; i++) {
-            int value = brush ? i + 1 : i;
+            int value = brush ? i + 1 : guards.get(i);
             Component name =
                     brush
                             ? Component.translatable(
                                     "color.minecraft." + DyeColor.byId(i).getName())
                             : tr("guard_set", value);
             int step = brush ? cell : span / count;
-            var button =
-                    control(
-                            left + (i % 8) * step,
-                            colourTop + (i / 8) * 21,
-                            step - 1,
-                            name,
-                            brush ? Component.empty() : Component.literal("#" + value),
-                            ItemStack.EMPTY,
-                            brush ? Hair.COLOURS[value] : -1,
-                            brush ? value == visit.colour : value == visit.guard,
-                            () -> {
-                                if (brush) visit.colour = value;
-                                else {
-                                    visit.guard = value;
-                                    visit.command("guard", value);
-                                }
-                                settings = false;
-                                rebuildWidgets();
-                            });
-            if (clip) button.active = Tools.allowed(minecraft.player, Hair.Stroke.CLIP, value);
+            control(
+                    left + (i % 8) * step,
+                    colourTop + (i / 8) * 21,
+                    step - 1,
+                    name,
+                    brush ? Component.empty() : Component.literal("#" + value),
+                    ItemStack.EMPTY,
+                    brush ? Hair.COLOURS[value] : -1,
+                    brush ? value == visit.colour : value == visit.guard,
+                    () -> {
+                        if (brush) visit.colour = value;
+                        else {
+                            visit.guard = value;
+                            visit.command("guard", value);
+                        }
+                        settings = false;
+                        rebuildWidgets();
+                    });
         }
         for (int i = 0; i < 3; i++) {
             int radius = i, x = left + span * i / 3;
@@ -358,7 +370,9 @@ final class CutScreen extends Screen {
 
     @Override
     public void tick() {
-        if (held && !waiting) visit.pass(hit(pointerX, pointerY));
+        if (waiting) return;
+        if (!tools.equals(carriedTools()) || !guards.equals(availableGuards())) rebuildWidgets();
+        if (held) visit.pass(hit(pointerX, pointerY));
     }
 
     @Override
@@ -561,6 +575,8 @@ final class CutScreen extends Screen {
         p.pushPose();
         p.translate(0, 0, 650);
         g.fill(dockX - 2, dockY - 2, dockX + dockWidth, dockY + 22, 0xef1c2525);
+        if (tools.isEmpty() && !help)
+            g.drawCenteredString(font, tr("studio.no_tools"), width / 2, dockY - 15, INK);
         if (help) {
             Component tips =
                     tr(
