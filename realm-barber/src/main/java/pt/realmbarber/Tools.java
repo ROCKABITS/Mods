@@ -12,6 +12,7 @@ public final class Tools {
             case RAZOR -> "folding_razor";
             case DYE, TIPS -> "tint_brush";
             case GROW -> "growth_tonic";
+            case STYLE -> "barber_comb";
         };
     }
 
@@ -56,6 +57,7 @@ public final class Tools {
             case DETAIL -> value >= 1 && value <= 3;
             case STENCIL -> has(p, Items.CREEPER_BANNER_PATTERN);
             case SHEAR -> value >= 0 && value <= Hair.TRIM_ONE;
+            case STYLE -> value >= 0 && value <= Hair.Form.MAX_VALUE;
             default -> true;
         };
     }

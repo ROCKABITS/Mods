@@ -21,6 +21,7 @@ import org.lwjgl.glfw.GLFW;
 import pt.realmbarber.*;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.IntStream;
 
 /** Cursor-driven close-up sharing its mesh and stroke operations with the in-world tools. */
@@ -39,6 +40,7 @@ final class CutScreen extends Screen {
     private List<String> tools = List.of();
     private List<Integer> guards = List.of();
     private boolean orbit, held, settings, help, waiting, keyboardFocus;
+    private int displayedTexture;
     private double pointerX, pointerY;
     private int dockY, dockX, dockWidth, cell;
     private static final int INK = 0xffeff3ef, EDGE = 0xffa8cec1, SURFACE = 0xf22b3535;
@@ -68,6 +70,7 @@ final class CutScreen extends Screen {
             visit.alternate = false;
         }
         visit.studioTool = selection;
+        displayedTexture = visit.hair.texture;
         guards = availableGuards();
         if (!guards.isEmpty() && !guards.contains(visit.guard))
             visit.guard = Tools.fitted(Tools.clipper(minecraft.player));
@@ -113,7 +116,7 @@ final class CutScreen extends Screen {
                     x,
                     dockY,
                     cell,
-                    tr("studio.settings"),
+                    tr(selection.equals("barber_comb") ? "studio.comb_settings" : "studio.settings"),
                     value,
                     ItemStack.EMPTY,
                     brush ? Hair.COLOURS[visit.colour] : -1,
@@ -294,6 +297,7 @@ final class CutScreen extends Screen {
                         rebuildWidgets();
                     });
         }
+        if (tool.equals("barber_comb")) addCombSettings(left, span, sizeY);
         if (!adjustable()) return;
         String mode =
                 clip
@@ -313,6 +317,51 @@ final class CutScreen extends Screen {
                 -1,
                 false,
                 this::toggleMode);
+    }
+
+    private void addCombSettings(int left, int span, int sizeY) {
+        var textures = List.of(Hair.Texture.STRAIGHT, Hair.Texture.WAVY,
+                Hair.Texture.CURLY, Hair.Texture.COILY);
+        for (int i = 0; i < textures.size(); i++) {
+            var texture = textures.get(i);
+            var label = tr("texture." + texture.name().toLowerCase(Locale.ROOT));
+            combOption(left, span, sizeY - 105 + i / 2 * 21, i % 2, 2, label, label,
+                    displayedTexture == texture.ordinal(),
+                    () -> visit.command("texture", texture.ordinal()));
+        }
+        combForm(left, span, sizeY - 63, 0, 2, null);
+        combForm(left, span, sizeY - 63, 1, 2, Hair.Form.LOOSE);
+        combForm(left, span, sizeY - 42, 0, 3, Hair.Form.LOCS);
+        combForm(left, span, sizeY - 42, 1, 3, Hair.Form.BRAIDS);
+        combForm(left, span, sizeY - 42, 2, 3, Hair.Form.TWISTS);
+        if (visit.combStyle != null && visit.combStyle != Hair.Form.LOOSE) {
+            for (int thickness = 1; thickness <= Hair.Form.THICKNESSES; thickness++) {
+                int value = thickness;
+                var name = tr("size." + (value - 1));
+                combOption(left, span, sizeY - 21, value - 1, Hair.Form.THICKNESSES,
+                        tr("form.thickness", name), name, visit.combThickness == value, () -> {
+                            visit.combThickness = value;
+                            settings = false;
+                            rebuildWidgets();
+                        });
+            }
+        }
+    }
+
+    private void combForm(int left, int span, int y, int column, int columns, Hair.Form form) {
+        var label = visit.combStyleLabel(form);
+        combOption(left, span, y, column, columns, label, label, visit.combStyle == form, () -> {
+            visit.selectCombStyle(form);
+            if (form == null || form == Hair.Form.LOOSE) settings = false;
+            rebuildWidgets();
+        });
+    }
+
+    private void combOption(int left, int span, int y, int column, int columns, Component label,
+                            Component text, boolean selected, Runnable action) {
+        int x = left + span * column / columns;
+        control(x, y, left + span * (column + 1) / columns - x - 1, label, text,
+                ItemStack.EMPTY, -1, selected, action);
     }
 
     private void toggleMode() {
@@ -371,7 +420,8 @@ final class CutScreen extends Screen {
     @Override
     public void tick() {
         if (waiting) return;
-        if (!tools.equals(carriedTools()) || !guards.equals(availableGuards())) rebuildWidgets();
+        if (!tools.equals(carriedTools()) || !guards.equals(availableGuards())
+                || settings && displayedTexture != visit.hair.texture) rebuildWidgets();
         if (held) visit.pass(hit(pointerX, pointerY));
     }
 
@@ -473,9 +523,14 @@ final class CutScreen extends Screen {
             toggleMode();
             return true;
         }
+        if (WorldCut.MODE.matches(key, scan) && visit.tool().equals("barber_comb")) {
+            visit.cycleCombStyle();
+            rebuildWidgets();
+            return true;
+        }
         if (WorldCut.TEXTURE.matches(key, scan) && Tools.has(minecraft.player, "barber_comb")) {
             endStroke();
-            visit.command("texture", (visit.hair.texture + 1) % 3);
+            visit.cycleTexture();
             return true;
         }
         if (hasControlDown() && key == GLFW.GLFW_KEY_Z) {
@@ -577,6 +632,9 @@ final class CutScreen extends Screen {
         g.fill(dockX - 2, dockY - 2, dockX + dockWidth, dockY + 22, 0xef1c2525);
         if (tools.isEmpty() && !help)
             g.drawCenteredString(font, tr("studio.no_tools"), width / 2, dockY - 15, INK);
+        if (!settings && !help && visit.tool().equals("barber_comb"))
+            g.drawCenteredString(font, tr("comb_mode", WorldCut.MODE.getTranslatedKeyMessage(),
+                    visit.combStyleLabel(visit.combStyle)), width / 2, dockY - 15, INK);
         if (help) {
             Component tips =
                     tr(

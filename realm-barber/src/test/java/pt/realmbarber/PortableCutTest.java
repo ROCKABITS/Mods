@@ -25,6 +25,7 @@ class PortableCutTest {
         var original = source.save(owner, "Degradé de João ✂", hair);
         assertNotNull(original);
         String code = PortableCut.encode(original.name(), original.hair());
+        assertTrue(code.startsWith("RB1-"));
         assertTrue(source.remove(owner, original));
 
         var destination = new CutLibrary();
@@ -47,21 +48,25 @@ class PortableCutTest {
         var base = new byte[Hair.COUNT];
         var tips = new byte[Hair.COUNT];
         var lines = new int[Hair.COUNT];
+        var forms = new byte[Hair.COUNT];
         var random = new Random(91);
         for (int i = 0; i < Hair.COUNT; i++) {
             lengths[i] = (byte) random.nextInt(Hair.MAX + 1);
             base[i] = (byte) random.nextInt(Hair.COLOURS.length);
             tips[i] = (byte) random.nextInt(Hair.COLOURS.length);
             lines[i] = random.nextInt(0x10000);
+            forms[i] = (byte) random.nextInt(Hair.Form.MAX_VALUE + 1);
         }
         tag.putByteArray("Length", lengths);
         tag.putByteArray("Base", base);
         tag.putByteArray("Tips", tips);
         tag.putIntArray("Lines", lines);
-        tag.putInt("Texture", 2);
+        tag.putByteArray("Forms", forms);
+        tag.putInt("Texture", Hair.Texture.COILY.ordinal());
         var hair = Hair.load(tag);
         String name = "名".repeat(32);
         var code = PortableCut.encode(name, hair);
+        assertTrue(code.startsWith("RB2-"));
         assertTrue(code.length() <= PortableCut.MAX_CODE_LENGTH);
         var decoded = PortableCut.decode(code);
         assertNotNull(decoded);

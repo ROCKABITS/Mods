@@ -61,6 +61,28 @@ class HairTest {
     }
 
     @Test
+    void styledLocksMirrorAndSurviveTrimsUntilTheyBecomeTooShort() {
+        var hair = new Hair();
+        int locs = Hair.Form.LOCS.value(3);
+        int opposite = Hair.mirrorCell(crown), nearby = crown + 1;
+        assertTrue(hair.applyMirrored(Hair.Stroke.STYLE, crown, locs));
+        assertEquals(locs, hair.form(crown));
+        assertEquals(locs, hair.form(opposite));
+        assertEquals(0, hair.form(nearby));
+        var styled = hair.copy();
+
+        assertTrue(hair.apply(Hair.Stroke.SHEAR, crown, Hair.TRIM_ONE));
+        assertEquals(locs, hair.form(crown));
+        assertTrue(hair.apply(Hair.Stroke.CLIP, crown, 0));
+        assertEquals(0, hair.form(crown));
+        assertFalse(hair.apply(Hair.Stroke.STYLE, crown, locs));
+        assertTrue(hair.apply(Hair.Stroke.STYLE, opposite, Hair.Form.LOOSE.value(0)));
+        assertEquals(0, hair.form(opposite));
+        assertEquals(locs, styled.form(crown));
+        assertTrue(styled.same(Hair.load(styled.save())));
+    }
+
+    @Test
     void pigmentFollowsItsLockAndATrimRemovesTheDyedEnds() {
         Hair hair = new Hair();
         hair.apply(Hair.Stroke.DYE, crown, 4);

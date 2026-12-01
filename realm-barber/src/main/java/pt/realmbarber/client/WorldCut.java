@@ -64,6 +64,8 @@ public final class WorldCut {
     private int previous = -1, growTick;
     private boolean ending;
     boolean drawing, alternate, mirrored;
+    Hair.Form combStyle;
+    int combThickness = 2;
     private boolean pressing, showHelp;
     String studioTool;
     private String lastTool = "";
@@ -169,6 +171,7 @@ public final class WorldCut {
             case "folding_razor" -> Hair.Stroke.RAZOR;
             case "tint_brush" -> alternate ? Hair.Stroke.TIPS : Hair.Stroke.DYE;
             case "growth_tonic" -> Hair.Stroke.GROW;
+            case "barber_comb" -> combStyle == null ? null : Hair.Stroke.STYLE;
             default -> null;
         };
     }
@@ -239,6 +242,26 @@ public final class WorldCut {
         mirrored = !mirrored;
     }
 
+    void selectCombStyle(Hair.Form form) {
+        stop();
+        lifted = -1;
+        combStyle = form;
+    }
+
+    void cycleCombStyle() {
+        var forms = Hair.Form.values();
+        selectCombStyle(combStyle == null ? forms[0]
+                : combStyle.ordinal() + 1 == forms.length ? null : forms[combStyle.ordinal() + 1]);
+    }
+
+    Component combStyleLabel(Hair.Form form) {
+        return tr(form == null ? "form.comb" : "form." + form.name().toLowerCase(Locale.ROOT));
+    }
+
+    void cycleTexture() {
+        command("texture", (hair.texture + 1) % Hair.TEXTURE_COUNT);
+    }
+
     Component mirrorLabel() {
         return tr(mirrored ? "mirror.on" : "mirror.off");
     }
@@ -250,7 +273,7 @@ public final class WorldCut {
             return;
         }
         String tool = tool();
-        if (tool.equals("barber_comb")) {
+        if (tool.equals("barber_comb") && combStyle == null) {
             if (lifted != hit.cell() || liftRadius != radius()) lift(hit);
             return;
         }
@@ -272,6 +295,7 @@ public final class WorldCut {
                             case DYE, TIPS -> colour;
                             case DETAIL, STENCIL -> radius() + 1;
                             case SHEAR -> Hair.TRIM_ONE;
+                            case STYLE -> combStyle.value(combThickness);
                             default -> 0;
                         };
         if (!Tools.allowed(mc.player, op, setting)) return;
@@ -365,12 +389,15 @@ public final class WorldCut {
             return;
         }
         if (MODE.consumeClick()) {
-            s.alternate = !s.alternate;
-            s.stop();
+            if (tool.equals("barber_comb")) s.cycleCombStyle();
+            else {
+                s.alternate = !s.alternate;
+                s.stop();
+            }
         }
         if (MIRROR.consumeClick()) s.toggleMirror();
         if (TEXTURE.consumeClick() && Tools.has(mc.player, "barber_comb"))
-            s.command("texture", (s.hair.texture + 1) % 3);
+            s.cycleTexture();
         if (SIZE.consumeClick() && (s.operation(tool) != null || tool.equals("barber_comb")))
             s.setRadius((s.radius() + 1) % 3);
         if (HELP.consumeClick()) s.showHelp = !s.showHelp;
@@ -450,7 +477,9 @@ public final class WorldCut {
                                     Component.translatable(
                                             "color.minecraft."
                                                     + DyeColor.byId(s.colour - 1).getName()));
-                    case "barber_comb", "barber_shears" ->
+                    case "barber_comb" -> tr("comb_mode", MODE.getTranslatedKeyMessage(),
+                            s.combStyleLabel(s.combStyle));
+                    case "barber_shears" ->
                             tr(s.lifted >= 0 ? "lock_ready" : "comb_touch");
                     case "growth_tonic" -> tr("hold_grow");
                     case "folding_razor" -> tr("shave_area");

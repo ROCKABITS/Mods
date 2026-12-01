@@ -1,8 +1,8 @@
-# Realm Barber 0.3.4
+# Realm Barber 0.4.0
 
 Mod de barbearia para Minecraft Java 1.21.1 e NeoForge 21.1.256. Um jogador trabalha no cabelo 3D de outro, madeixa a madeixa. O cliente acompanha o corte ao espelho e confirma o pagamento quando estiver satisfeito.
 
-[Descarregar o JAR](../mod-pronto/realm-barber-0.3.4-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.3.4-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
+[Descarregar o JAR](../mod-pronto/realm-barber-0.4.0-neoforge-1.21.1.jar) · [ZIP](../mod-pronto/realm-barber-0.4.0-neoforge-1.21.1.zip) · [Changelog](CHANGELOG.md) · [Ferramentas 3D para Blockbench](../media/realm-barber/tools/README.md)
 
 ![Corte com a máquina na cabeça de treino, dentro do mundo](../media/realm-barber/0.2.0/corte.jpg)
 
@@ -44,6 +44,8 @@ A máquina de cortar e o trimmer têm um som de motor em vazio enquanto estão s
 No corte dentro do mundo, **Shift + roda** percorre as cores, larguras ou pentes nos dois sentidos. A roda sozinha muda de item na barra rápida. **Ctrl+Z** desfaz a última passagem. **V** alterna o modo da ferramenta. **T** muda a textura com um pente no inventário. **H** mostra os controlos. Podes reatribuir as teclas da barbearia nas opções do Minecraft.
 
 Carrega em **M** ou usa o botão **Espelho** na vista de corte para repetir as passadas no lado oposto da cabeça. O estado mantém-se quando mudas de vista durante o corte. **Ctrl+Z** desfaz os dois lados da passagem de uma vez.
+
+Com um **pente** no inventário, seleciona-o na vista de corte e abre os ajustes ao lado das ferramentas. Escolhe o tipo de cabelo **Liso**, **Ondulado**, **Encaracolado** ou **Crespo**. Para fazer **Locs**, **Tranças** ou **Twists**, escolhe a forma e a grossura e passa o pente pela zona. O modo **Soltar** volta a deixar as madeixas soltas. Se o cabelo estiver muito curto, usa o tónico primeiro. As madeixas estilizadas podem ser aparadas, pintadas, guardadas e partilhadas por código.
 
 ## Atender outro jogador
 

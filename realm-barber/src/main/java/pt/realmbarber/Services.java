@@ -301,7 +301,7 @@ public final class Services {
             }
             case "texture" -> {
                 if (a.value() >= 0
-                        && a.value() <= 2
+                        && a.value() < Hair.TEXTURE_COUNT
                         && v.draft.texture != a.value()
                         && Tools.has(p, "barber_comb")) {
                     v.newGesture = true;

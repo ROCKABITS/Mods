@@ -11,6 +11,7 @@ import java.util.Arrays;
 public final class Hair {
     public static final int SIZE = 8, SIDE_CELLS = SIZE * SIZE, COUNT = 6 * SIDE_CELLS;
     public static final int CROP = 7, MAX = CROP + 24;
+    public static final int MIN_STYLE_LENGTH = 3;
     // A relative trim lets one pass take one step from each lock, even at different lengths.
     public static final int TRIM_ONE = MAX + 1;
 
@@ -36,12 +37,43 @@ public final class Hair {
         0x4c3027, 0xf0e4d7, 0xd98847, 0xb659ae, 0x76b7db, 0xe5c358, 0x97b45b, 0xd87e9d, 0x5b565a,
         0xa7a29f, 0x3d9293, 0x8656aa, 0x4c609c, 0x805238, 0x5e7844, 0xb84848, 0x302b30
     };
-    private final byte[] length, base, tips;
+    private final byte[] length, base, tips, forms;
     // Four by four detail samples in each lock keep freehand lines finer than a skin pixel.
     public static final int DETAIL_SIZE = SIZE * 4;
     private final int[] lines;
     private int revision;
     public int texture;
+
+    // Keep the original three IDs for saved cuts and portable codes.
+    public enum Texture {
+        STRAIGHT, CURLY, WAVY, COILY
+    }
+
+    public static final int TEXTURE_COUNT = Texture.values().length;
+
+    public enum Form {
+        LOOSE, LOCS, BRAIDS, TWISTS;
+
+        private static final Form[] BY_ID = values();
+        public static final int THICKNESSES = 3;
+        public static final int MAX_VALUE = (BY_ID.length - 1) * THICKNESSES;
+
+        public int value(int thickness) {
+            return this == LOOSE ? 0 : (ordinal() - 1) * THICKNESSES + thickness;
+        }
+
+        public static Form fromValue(int value) {
+            return value == 0 ? LOOSE : BY_ID[1 + (value - 1) / THICKNESSES];
+        }
+
+        public static int thickness(int value) {
+            return value == 0 ? 0 : 1 + (value - 1) % THICKNESSES;
+        }
+    }
+
+    public int form(int cell) {
+        return forms[cell];
+    }
 
     public int revision() {
         return revision;
@@ -90,6 +122,7 @@ public final class Hair {
         length = new byte[COUNT];
         base = new byte[COUNT];
         tips = new byte[COUNT];
+        forms = new byte[COUNT];
         for (int i = 0; i < COUNT; i++)
             if (hasDefaultHair(i))
                 length[i] = (byte) (face(i) == TOP ? 5 : Math.max(3, 6 - row(i) / 2));
@@ -100,6 +133,7 @@ public final class Hair {
         length = h.length.clone();
         base = h.base.clone();
         tips = h.tips.clone();
+        forms = h.forms.clone();
         texture = h.texture;
     }
 
@@ -180,7 +214,8 @@ public final class Hair {
         DYE,
         TIPS,
         GROW,
-        STENCIL
+        STENCIL,
+        STYLE
     }
 
     public boolean applyMirrored(Stroke op, int target, int value) {
@@ -208,6 +243,7 @@ public final class Hair {
         length[i] = (byte) shorter;
         if (shorter == 0 || shorter < old) tips[i] = 0;
         if (shorter == 0) lines[i] = 0;
+        if (shorter < MIN_STYLE_LENGTH) forms[i] = 0;
         if (old != shorter) revision++;
         return old != shorter;
     }
@@ -236,6 +272,14 @@ public final class Hair {
                     lines[i] = 0;
                 } else if (old == MAX) return false;
                 length[i] = (byte) Math.min(MAX, old + 1);
+                revision++;
+                return true;
+            }
+            case STYLE -> {
+                if (old < MIN_STYLE_LENGTH || value < 0 || value > Form.MAX_VALUE
+                        || forms[i] == value)
+                    return false;
+                forms[i] = (byte) value;
                 revision++;
                 return true;
             }
@@ -278,6 +322,7 @@ public final class Hair {
                             length[target] = 0;
                             lines[target] = 0;
                             tips[target] = 0;
+                            forms[target] = 0;
                             changed = true;
                         }
                     }
@@ -293,6 +338,11 @@ public final class Hair {
         tag.putByteArray("Length", length.clone());
         tag.putByteArray("Base", base.clone());
         tag.putByteArray("Tips", tips.clone());
+        for (byte form : forms) {
+            if (form == 0) continue;
+            tag.putByteArray("Forms", forms.clone());
+            break;
+        }
         if (Arrays.stream(lines).anyMatch(bits -> bits != 0)) tag.putIntArray("Lines", lines);
         tag.putInt("Texture", texture);
         return tag;
@@ -300,10 +350,13 @@ public final class Hair {
 
     public static Hair load(CompoundTag tag) {
         Hair h = new Hair();
-        h.texture = Math.clamp(tag.getInt("Texture"), 0, 2);
+        h.texture = Math.clamp(tag.getInt("Texture"), 0, TEXTURE_COUNT - 1);
         read(tag, "Length", h.length, MAX);
         read(tag, "Base", h.base, 16);
         read(tag, "Tips", h.tips, 16);
+        read(tag, "Forms", h.forms, Form.MAX_VALUE);
+        for (int i = 0; i < COUNT; i++)
+            if (h.length[i] < MIN_STYLE_LENGTH) h.forms[i] = 0;
         int[] design = tag.getIntArray("Lines");
         if (supportedSize(design.length))
             for (int i = 0; i < design.length; i++) h.lines[i] = design[i] & 0xffff;
@@ -326,6 +379,7 @@ public final class Hair {
                 && Arrays.equals(lines, h.lines)
                 && Arrays.equals(length, h.length)
                 && Arrays.equals(base, h.base)
-                && Arrays.equals(tips, h.tips);
+                && Arrays.equals(tips, h.tips)
+                && Arrays.equals(forms, h.forms);
     }
 }

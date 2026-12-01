@@ -1,5 +1,11 @@
 # Realm Barber
 
+## 0.4.0 · Minecraft 1.21.1, NeoForge
+
+- Choose straight, wavy, curly or coily hair in the comb settings. Drag the comb to form or loosen locs, braids and twists. Each style has three thicknesses.
+- Trim and dye styled locks, mirror the styling stroke, and save or share the result. Old haircuts and portable codes still load.
+- Update the server and all clients together.
+
 ## 0.3.4 · Minecraft 1.21.1, NeoForge
 
 - The cutting toolbar only shows tools you carry, even in Creative mode. Available tools and clipper guards update when your inventory changes.
