@@ -214,7 +214,7 @@ final class Game {
     }
     private static Case captureCase(ServerPlayer hunter,ServerPlayer thief){
         return HeistData.get(hunter.getServer()).cases.values().stream()
-            .filter(c->c.active()&&c.thief.equals(thief.getUUID())&&c.hunters.contains(hunter.getUUID())).findFirst().orElse(null);
+            .filter(c->c.active()&&c.capturedBy.isEmpty()&&c.thief.equals(thief.getUUID())&&c.hunters.contains(hunter.getUUID())).findFirst().orElse(null);
     }
     private static boolean valid(ServerPlayer p,Session s){
         return eligible(p)&&near(p,s.anchor,6)&&p.getServer().getTickCount()<=s.expires&&p.level().hasChunkAt(s.anchor.pos())
@@ -396,7 +396,24 @@ final class Game {
         if(a.verb().equals("next")){s.page++;return;}
         if(a.verb().equals("back")){s.page=Math.max(0,s.page-1);return;}
         Case c=d.cases.get(s.rows.get(a.index()));
-        if(c==null||!c.active()||c.thief.equals(hunter.getUUID()))return;
+        if(c==null||!c.active()||!c.capturedBy.isEmpty()||c.thief.equals(hunter.getUUID()))return;
+        if(s.screen.equals("board")&&a.verb().equals("poster")){
+            if(!isBoard(hunter.level().getBlockState(s.anchor.pos())))return;
+            if(!hunter.getInventory().add(PosterEntity.print(c.id)))throw fail("Make room in your inventory for a poster.");
+            if(c.portrait==null){
+                var online=hunter.getServer().getPlayerList().getPlayer(c.thief);
+                if(online!=null){
+                    c.portrait=new net.minecraft.world.item.component.ResolvableProfile(online.getGameProfile());
+                    d.setDirty();
+                } else {
+                    var server=hunter.getServer();
+                    net.minecraft.world.level.block.entity.SkullBlockEntity.fetchGameProfile(c.thief).thenAcceptAsync(
+                        profile->profile.ifPresent(value->{c.portrait=new net.minecraft.world.item.component.ResolvableProfile(value);d.setDirty();}),server);
+                }
+            }
+            warn(hunter,"Wanted poster printed. Use it on a wall.");
+            return;
+        }
         if(s.screen.equals("board")&&a.verb().equals("accept")){
             c.hunters.add(hunter.getUUID());d.setDirty();return;
         }
@@ -406,12 +423,13 @@ final class Game {
             ||!hunter.getUUID().equals(runtime(hunter).escorts.get(c.thief)))
             throw fail("The fugitive must be in your custody and next to the intake desk.");
         Integrations.PrisonAccess.handover(hunter,thief,s.anchor.pos(),c);
+        c.capturedBy=Integrations.name(hunter);d.setDirty();
         runtime(hunter).escorts.remove(c.thief);
         boolean returned=tryReturn(hunter.getServer(),d,c);
         if(!returned){c.remaining=0;c.burned=true;d.setDirty();}
         long reward=0;
         if(Integrations.loaded("kingdomtreasury")){
-            try{reward=Integrations.TreasuryAccess.reward(hunter,c.initial*1000L);}
+            try{reward=Integrations.TreasuryAccess.reward(hunter,c.rewardLimit());}
             catch(IllegalStateException|IllegalArgumentException ex){warn(hunter,"The bounty payment is unavailable right now.");}
         }
         warn(hunter,reward>0?"Capture complete. Bounty paid to your Realm Origins wallet: "+money(reward)+".":"Capture complete. No public funds were available for the bounty.");
@@ -475,6 +493,7 @@ final class Game {
         Case c=new Case(a.bag,p.getUUID(),a.site,loot,amount,now(),currency,Integrations.name(p),
             Integrations.race(p),armor.isEmpty()?"No chest armor":armor.getHoverName().getString(),
             stars,Math.max(1,(p.getServer().getTickCount()-a.start)/CLOCK));
+        c.portrait=new net.minecraft.world.item.component.ResolvableProfile(p.getGameProfile());
         d.cases.put(c.id,c);d.setDirty();r.attempts.remove(p.getUUID());extraction(p,false);
         if(a.treasury){
             position(c,p);
@@ -771,7 +790,7 @@ final class Game {
             }
             case "board","intake" -> {
                 boolean intake=s.screen.equals("intake");
-                var cases=d.cases.values().stream().filter(c->c.active()&&!c.thief.equals(p.getUUID())
+                var cases=d.cases.values().stream().filter(c->c.active()&&c.capturedBy.isEmpty()&&!c.thief.equals(p.getUUID())
                     &&(!intake||c.hunters.contains(p.getUUID()))).toList();
                 int start=page(s,cases.size());s.rows.clear();
                 for(int i=start;i<Math.min(start+BOARD_LIMIT,cases.size());i++){

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "banksheists:block/wanted_poster"
+    },
+    "facing=east": {
+      "model": "banksheists:block/wanted_poster",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "banksheists:block/wanted_poster",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "banksheists:block/wanted_poster",
+      "y": 270
+    }
+  }
+}

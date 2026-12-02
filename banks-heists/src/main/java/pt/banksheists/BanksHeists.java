@@ -35,6 +35,13 @@ public final class BanksHeists {
     public static final String ID = "banksheists";
     static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
+    public static final DeferredBlock<WantedPosterBlock> POSTER = BLOCKS.register("wanted_poster",
+        () -> new WantedPosterBlock(BlockBehaviour.Properties.of().instabreak().noCollission().noOcclusion().sound(SoundType.WOOL)));
+    static final DeferredItem<BlockItem> POSTER_ITEM = ITEMS.registerSimpleBlockItem(POSTER);
+    private static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> ENTITIES =
+        DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE,ID);
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<PosterEntity>> POSTER_ENTITY =
+        ENTITIES.register("wanted_poster", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PosterEntity::new, POSTER.get()).build(null));
     static final DeferredBlock<Station> VAULT = BLOCKS.register("personal_vault", () -> new Station(Kind.VAULT));
     static final DeferredBlock<Station> COUNTER = BLOCKS.register("bank_counter", () -> new Station(Kind.COUNTER));
     static final DeferredBlock<Station> TREASURY = BLOCKS.register("treasury_door", () -> new Station(Kind.TREASURY));
@@ -51,7 +58,7 @@ public final class BanksHeists {
     static final DeferredItem<Item> CUFFS = ITEMS.registerSimpleItem("handcuffs",new Item.Properties().stacksTo(1));
 
     public BanksHeists(IEventBus mod) {
-        BLOCKS.register(mod); ITEMS.register(mod);
+        BLOCKS.register(mod); ITEMS.register(mod); ENTITIES.register(mod);
         mod.addListener(Net::register);
         mod.addListener(this::tab);
         NeoForge.EVENT_BUS.addListener(Game::tick);

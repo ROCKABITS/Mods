@@ -97,6 +97,10 @@ final class HeistData extends SavedData {
         Status status;
         int remaining;
         boolean burned;
+        String capturedBy = "";
+        net.minecraft.world.item.component.ResolvableProfile portrait;
+
+        long rewardLimit() { return initial*1000L; }
         Site clue;
         final Set<UUID> hunters = new HashSet<>();
 
@@ -117,6 +121,8 @@ final class HeistData extends SavedData {
             t.putString("currency",currency); t.putString("name",name); t.putString("race",race);
             t.putString("armor",armor); t.putInt("initial",initial); t.putInt("duration",duration);
             t.putInt("remaining",remaining); t.putString("status",status.name()); t.putBoolean("burned",burned);
+            if(!capturedBy.isEmpty())t.putString("capturedBy",capturedBy);
+            if(portrait!=null)t.put("portrait",PosterEntity.encodeProfile(portrait));
             if(clue!=null)t.put("clue",clue.save());
             ListTag list=new ListTag();
             for(Loot l:loot)list.add(stackTag(l.slot(),l.stack(),lookup));
@@ -132,6 +138,7 @@ final class HeistData extends SavedData {
                 t.getString("currency"),t.getString("name"),t.getString("race"),t.getString("armor"),
                 t.getInt("initial"),t.getInt("duration"));
             c.remaining=t.getInt("remaining"); c.status=Status.valueOf(t.getString("status"));
+            c.capturedBy=t.getString("capturedBy");c.portrait=PosterEntity.readProfile(t);
             c.burned=t.getBoolean("burned"); if(t.contains("clue"))c.clue=Site.load(t.getCompound("clue"));
             for(Tag hunter:t.getList("hunters",Tag.TAG_STRING))c.hunters.add(UUID.fromString(hunter.getAsString()));
             return c;

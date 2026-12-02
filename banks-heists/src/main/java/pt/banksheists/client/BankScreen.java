@@ -248,6 +248,8 @@ final class BankScreen extends Screen {
                     g.drawString(font,line,x+179,y+33+(out++)*11,i==0?GOLD:GREY,false);
                 }
             }
+            if(mode.equals("board"))
+                button(g,"Print wanted poster",x+180,y+161,135,()->send("poster",selected,0,""),false);
             if(mode.equals("board")&&!t.getBoolean("accepted"))
                 button(g,"Accept contract",x+180,y+141,135,()->send("accept",selected,0,""),true);
             if(mode.equals("intake"))button(g,"Confirm handover",x+180,y+141,135,()->send("deliver",selected,0,""),true);

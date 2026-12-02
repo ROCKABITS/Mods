@@ -6,5 +6,6 @@
   "block.banksheists.reinforced_wall": "Reinforced Wall",
   "block.banksheists.treasury_core": "Treasury Core",
   "item.banksheists.loot_bag": "Loot Bag",
-  "item.banksheists.handcuffs": "Bounty Handcuffs"
+  "item.banksheists.handcuffs": "Bounty Handcuffs",
+  "block.banksheists.wanted_poster": "Wanted Poster"
 }
