@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "banksheists:item/loot_bag"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "banksheists:item/loot_bag_unlocked"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "banksheists:item/loot_bag_seized"
+    }
+  ]
+}

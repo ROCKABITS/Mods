@@ -1,0 +1,23 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+version = '0.1.0'
+group = 'pt.banksheists'
+base { archivesName = 'banks-heists' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = '21.1.256'
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+    }
+    mods { banksheists { sourceSet(sourceSets.main) } }
+}
+repositories { mavenCentral() }
+dependencies {
+    compileOnly files('../mod-pronto/realm-origins-0.5.7.jar',
+        '../mod-pronto/crown-ledger-0.2.7.jar', '../mod-pronto/laws-justice-0.4.0.jar',
+        '../mod-pronto/contracts-bounties-0.4.1.jar')
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

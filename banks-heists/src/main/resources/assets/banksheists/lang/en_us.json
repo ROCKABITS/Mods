@@ -1,0 +1,10 @@
+{
+  "block.banksheists.personal_vault": "Personal Vault",
+  "block.banksheists.bank_counter": "Bank Counter",
+  "block.banksheists.treasury_door": "Treasury Door",
+  "block.banksheists.prison_intake": "Prison Intake Desk",
+  "block.banksheists.reinforced_wall": "Reinforced Wall",
+  "block.banksheists.treasury_core": "Treasury Core",
+  "item.banksheists.loot_bag": "Loot Bag",
+  "item.banksheists.handcuffs": "Bounty Handcuffs"
+}
