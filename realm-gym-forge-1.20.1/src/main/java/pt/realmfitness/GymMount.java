@@ -23,7 +23,10 @@ public final class GymMount extends Entity {
     public void configure(BlockPos anchor,Direction facing,Exercise exercise,boolean compact,Vec3 entrance){entityData.set(ANCHOR,anchor.immutable());entityData.set(FACING,facing.get3DDataValue());entityData.set(EXERCISE,exercise.ordinal());entityData.set(COMPACT,compact);this.entrance=entrance;setPos(actorPosition());}
     public BlockPos anchor(){return entityData.get(ANCHOR);}
     public Direction facing(){return Direction.from3DDataValue(entityData.get(FACING));}
-    public Exercise exercise(){return Exercise.values()[pt.realmfitness.domain.FitnessMath.clamp(entityData.get(EXERCISE),0,5)];}
+    public Exercise exercise(){
+        var exercises=Exercise.values();
+        return exercises[pt.realmfitness.domain.FitnessMath.clamp(entityData.get(EXERCISE),0,exercises.length-1)];
+    }
     public boolean compact(){return entityData.get(COMPACT);}
     public double effort(){double t=pt.realmfitness.domain.FitnessMath.clamp((System.nanoTime()-effortReceived)/75_000_000.0,0,1);return fromEffort+(toEffort-fromEffort)*t;}
     public int keys(){return entityData.get(KEYS);}

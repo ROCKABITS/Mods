@@ -2,7 +2,7 @@ name: Build Realm Gym Forge 1.20.1
 on:
   push:
     branches: [main]
-    paths: ['realm-gym-forge-1.20.1/**', '.github/workflows/build-realm-gym-forge.yml', '.github/scripts/gym_forge_release.py', '.github/scripts/gym_publish.py', '.github/scripts/test_gym_publish.py']
+    paths: ['realm-gym-forge-1.20.1/**', 'realm-gym/src/main/**', 'realm-gym/src/test/**', '.github/workflows/build-realm-gym-forge.yml', '.github/scripts/gym_forge_release.py', '.github/scripts/gym_publish.py', '.github/scripts/test_gym_publish.py']
   workflow_dispatch:
 permissions:
   contents: write
@@ -37,7 +37,7 @@ jobs:
         run: python3 ../.github/scripts/gym_forge_release.py snapshot
       - name: Native machines, loot, recipes, data and attributes
         run: ./gradlew --no-daemon --console=plain runGameTestServer 2>&1 | tee forge-native.log
-      - name: Actual client controls, six minigames and world reopen
+      - name: Actual client controls, eight minigames and world reopen
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
