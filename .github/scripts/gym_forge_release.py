@@ -10,7 +10,7 @@ VERSION=dict(line.split('=',1) for line in (PROJECT/'gradle.properties').read_te
 assert re.fullmatch(r'\d+\.\d+\.\d+-forge-1\.20\.1',VERSION)
 NAME=f'realm-gym-{VERSION}.jar'
 STATE=PROJECT/'build/gym-release'
-EXERCISES=('bench','run','box','pull','row','squat')
+EXERCISES=('bench','run','box','pull','row','squat','leg_press','triceps')
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def checkjar(p):
  with zipfile.ZipFile(p) as j:
@@ -39,12 +39,12 @@ def checkjar(p):
     assert f'assets/realmfitness/models/block/{e}_part_{part}.json' in names and f'assets/realmfitness/models/block/{e}_part_{part}_working.json' in names
   assert 'assets/realmfitness/geometry/collisions.json' in names and 'assets/realmfitness/geometry/collisions_working.json' in names
   assert 'pt/realmfitness/GymMount.class' in names and 'pt/realmfitness/client/TrainingHud.class' in names and 'pt/realmfitness/client/TrainingScreen.class' not in names
-  for model in ('bench_bar','squat_bar','row_seat','row_handle','row_cable','row_flywheel','box_bag','run_belt'):assert f'assets/realmfitness/models/block/{model}.json' in names
+  for model in ('bench_bar','squat_bar','row_seat','row_handle','row_cable','row_flywheel','box_bag','run_belt','leg_press_sled','triceps_stack','triceps_front_cable','triceps_stack_cable','triceps_clip','triceps_rope_left','triceps_rope_right'):assert f'assets/realmfitness/models/block/{model}.json' in names
   assert 'assets/realmfitness/geometry/layout.json' in names and 'pt/realmfitness/GymLayout.class' in names
   collection=json.loads(j.read('assets/realmfitness/geometry/collection.json'))
   collisions=json.loads(j.read('assets/realmfitness/geometry/collisions.json'))
   for e in EXERCISES:
-   assert collection[e]['width']==2 and collection[e]['height']==3 and collection[e]['depth']==(3 if e in ('bench','run','row') else 2)
+   assert collection[e]['width']==2 and collection[e]['height']==3 and collection[e]['depth']==(3 if e in ('bench','run','row','leg_press') else 2)
    assert len(collisions[e])==18
    for boxes in collisions[e].values():
     for box in boxes:assert len(box)==6 and all(0<=v<=16 for v in box) and all(box[i]<box[i+3] for i in range(3))
@@ -92,7 +92,7 @@ def package():
  for e in EXERCISES:
   assert any(('Actual '+e.upper()+' minigame') in c for c in result['checks']),e
   assert f'fitness-model-{e}.png' in result['screenshots'] and f'fitness-world-{e}.png' in result['screenshots'],e
- images=result['screenshots'];assert len(images)>=32 and len(images)==len(set(images));assert all(Path(n).name==n and n.endswith('.png') for n in images)
+ images=result['screenshots'];assert len(images)>=38 and len(images)==len(set(images));assert all(Path(n).name==n and n.endswith('.png') for n in images)
  gallery=ROOT/'media/realm-gym'/VERSION;gallery.mkdir(parents=True,exist_ok=True)
  for n in images:
   p=qa/n;assert p.read_bytes().startswith(b'\x89PNG\r\n\x1a\n');shutil.copyfile(p,gallery/n)
@@ -105,23 +105,25 @@ Capturas do Minecraft 1.20.1 com Forge 47.4.0 e Java 17. [Validacao CI]({run}).
 
 Botão direito: montar e treinar. Agachar + botão direito: aumentar carga. SHIFT durante o treino: sair. F5: câmara.
 
-Supino: toques repetidos contra a pressão. Boxe: marcador móvel, centro perfeito e sequências. Passadeira: ritmo e fôlego. Elevações: pega e equilíbrio. Remo: força e recuperação. Agachamentos: profundidade, pausa e subida.
+Supino: toques repetidos contra a pressão. Boxe: marcador móvel, centro perfeito e sequências. Passadeira: ritmo e fôlego. Elevações: pega e equilíbrio. Remo: força e recuperação. Agachamentos: profundidade, pausa e subida. Leg press: pressão equilibrada das pernas. Tríceps na polia: puxada, contração e retorno.
 
-Modelos originais redesenhados com armações finas em aço azul-escuro, estofos azul-acinzentados e pontos de contacto partilhados com a animação. As mãos acompanham as barras e a pega; o saco oscila, o tapete desliza e a roda do remo gira.
+Modelos originais redesenhados com armações finas em aço azul-escuro, estofos azul-acinzentados e pontos de contacto partilhados com a animação. As mãos acompanham as barras e a pega; o saco oscila, o tapete desliza e a roda do remo gira. O trenó do leg press desliza e a polia move a corda, os cabos e a pilha de pesos.
 
 As cargas baixas tornam-se mais fáceis conforme o nível do respetivo atributo; a fadiga e as cargas próximas do limite continuam a exigir mais.
 
 ![Supino montado com HUD discreto](fitness-motion-bench.gif)
 
-Vídeos capturados no cliente real (24 frames por exercício, amostras a 10 fps): [supino](fitness-motion-bench.mp4) · [passadeira](fitness-motion-run.mp4) · [boxe](fitness-motion-box.mp4) · [elevações](fitness-motion-pull.mp4) · [remo](fitness-motion-row.mp4) · [agachamentos](fitness-motion-squat.mp4).
+Vídeos capturados no cliente real (24 frames por exercício, amostras a 10 fps): [supino](fitness-motion-bench.mp4) · [passadeira](fitness-motion-run.mp4) · [boxe](fitness-motion-box.mp4) · [elevações](fitness-motion-pull.mp4) · [remo](fitness-motion-row.mp4) · [agachamentos](fitness-motion-squat.mp4) · [leg press](fitness-motion-leg_press.mp4) · [tríceps](fitness-motion-triceps.mp4).
 
-![Maquinas 3D](fitness-six-machines.png)
+![Maquinas 3D](fitness-eight-machines.png)
 ![Supino redesenhado](fitness-model-bench.png)
 ![Passadeira redesenhada](fitness-model-run.png)
 ![Boxe redesenhado](fitness-model-box.png)
 ![Elevações redesenhadas](fitness-model-pull.png)
 ![Remo redesenhado](fitness-model-row.png)
 ![Agachamentos redesenhados](fitness-model-squat.png)
+![Leg press](fitness-model-leg_press.png)
+![Tríceps na polia](fitness-model-triceps.png)
 ![Equipamento no mundo](fitness-world-bench.png)
 ![Perfil do atleta](fitness-earned-attributes.png)
 ![Editor de planos](fitness-plan-editor.png)
@@ -131,13 +133,13 @@ Vídeos capturados no cliente real (24 frames por exercício, amostras a 10 fps)
 ![Recordes no mundo](fitness-live-record-board.png)
 ![Portugues](fitness-profile-portuguese.png)
 
-Os comandos escolhem primeiro dois dias reais e depois sete dias Minecraft; o perfil e a reabertura verificam este modo. O modo de condição física é ativado apenas no cenário de teste, com força e pernas inicialmente a 80%; os restantes atributos começam a 100%. As séries reais verificam a manutenção, o bónus efetivo e a persistência. Nas edições 1.21.1, supino/tríceps e agachamentos/leg press recuperam o respetivo atributo com duas séries. Na edição de seis máquinas, a série única conserva os 80% e o progresso de manutenção. O teste de carga usa temporariamente 100 XP no supino para desbloquear 25 kg e repõe esse valor antes das séries. O jogador inicia as séries com uma base controlada de 90 XP por atributo para tornar visivel a subida de nivel. As seis series e os seus resultados usam efetivamente os controlos do cliente e os canais de rede, sem enviar pontuacoes inventadas. O teste verifica o plano personalizado, bonus diario, persistencia e reabertura do mundo. A galeria das maquinas usa os modelos de producao no renderizador Minecraft.
+Os comandos escolhem primeiro dois dias reais e depois sete dias Minecraft; o perfil e a reabertura verificam este modo. O modo de condição física é ativado apenas no cenário de teste, com força e pernas inicialmente a 80%; os restantes atributos começam a 100%. As séries reais verificam a manutenção, o bónus efetivo e a persistência. Supino/tríceps e agachamentos/leg press recuperam o respetivo atributo com duas séries. O teste de carga usa temporariamente 100 XP no supino para desbloquear 25 kg e repõe esse valor antes das séries. O jogador inicia as séries com uma base controlada de 90 XP por atributo para tornar visivel a subida de nivel. As oito séries e os seus resultados usam efetivamente os controlos do cliente e os canais de rede, sem enviar pontuacoes inventadas. O teste verifica o plano personalizado, bonus diario, persistencia e reabertura do mundo. A galeria das maquinas usa os modelos de producao no renderizador Minecraft.
 ''')
  out=ROOT/'mod-pronto';out.mkdir(exist_ok=True);jar=out/NAME;shutil.copyfile(source,jar)
  archive=jar.with_suffix('.zip')
  with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
   z.write(jar,NAME);z.writestr('LEIA-ME.txt',f'Realm Gym {VERSION} Beta\nMinecraft 1.20.1 / Forge 47.4.0+ / Java 17\nInstala o mesmo JAR no servidor e nos clientes.\nBotao direito: montar; agachar + botao direito: carga; SHIFT: sair.\nPerfil: K ou /gym; maquinas: receitas ou /gym equipment (operador).\nConfiguracao: config/realm-fitness.json.\nGuia: https://github.com/ROCKABITS/Mods/tree/main/realm-gym-forge-1.20.1\n')
- meta={'name':'Realm Gym','previous_name':'Realm Fitness','mod_id':'realmfitness','version':VERSION,'status':'Beta','minecraft':'1.20.1','loader':'Forge','forge':'47.4.0','java':17,'source_commit':state['source_commit'],'tested_run':run,'jar_sha256':digest(jar),'zip_sha256':digest(archive),'unit_tests':units,'native_tests':expected,'actual_minigame_client':True,'actual_mounted_minigames':True,'hud_presentation':result['hudPresentation'],'distinct_minigame_rules':2,'machines':list(EXERCISES),'permanent_attributes':6,'optional_conditioning':True,'conditioning_commands':True,'conditioning_day_modes':True,'minecraft_day_ticks':24000,'conditioning_defaults':{'enabled':False,'timeMode':'real','countOfflineTime':True,'graceDays':7,'lossPerDay':5,'minimumPercent':60,'recoveryPerDay':20,'setsRequired':2},'relative_training_difficulty':True,'motion_previews':videos,'checks':result['checks'],'scope':'Standalone integrated-host validation with real inputs, controlled 90-XP baseline and six real results. Remote authenticated multiplayer and third-party stat-mod combinations are not covered.','screenshots':{n:digest(gallery/n) for n in images}}
+ meta={'name':'Realm Gym','previous_name':'Realm Fitness','mod_id':'realmfitness','version':VERSION,'status':'Beta','minecraft':'1.20.1','loader':'Forge','forge':'47.4.0','java':17,'source_commit':state['source_commit'],'tested_run':run,'jar_sha256':digest(jar),'zip_sha256':digest(archive),'unit_tests':units,'native_tests':expected,'actual_minigame_client':True,'actual_mounted_minigames':True,'hud_presentation':result['hudPresentation'],'distinct_minigame_rules':3,'machines':list(EXERCISES),'permanent_attributes':6,'optional_conditioning':True,'conditioning_commands':True,'conditioning_day_modes':True,'minecraft_day_ticks':24000,'conditioning_defaults':{'enabled':False,'timeMode':'real','countOfflineTime':True,'graceDays':7,'lossPerDay':5,'minimumPercent':60,'recoveryPerDay':20,'setsRequired':2},'relative_training_difficulty':True,'motion_previews':videos,'checks':result['checks'],'scope':'Standalone integrated-host validation with real inputs, controlled 90-XP baseline and eight real results. Remote authenticated multiplayer and third-party stat-mod combinations are not covered.','screenshots':{n:digest(gallery/n) for n in images}}
  (out/f'realm-gym-{VERSION}.build.json').write_text(json.dumps(meta,indent=2)+'\n');(out/f'realm-gym-{VERSION}.sha256').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in (jar,archive)))
  print(json.dumps(meta,indent=2))
 if __name__=='__main__':{'snapshot':snapshot,'package':package}[sys.argv[1]]()
