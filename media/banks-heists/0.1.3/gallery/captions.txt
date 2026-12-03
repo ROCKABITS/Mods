@@ -1,0 +1,27 @@
+01-personal-vaults.png
+Personal vaults
+An open personal vault shows its shelves and drawer beside a closed vault at the bank counter.
+
+02a-public-treasury-closed.png
+Public Treasury
+The completed 3 × 3 × 3 Treasury forms a single reinforced vault.
+
+02b-public-treasury-open.png
+Opening the Treasury
+The wheel turns and the locking bolts retract before the full-size door swings open.
+
+03-wanted-and-captured.png
+Wanted and captured
+Two posters hang side by side. One offers a reward for AshRowan. The other names Vale as the player who captured Finch.
+
+04-inside-a-personal-vault.png
+Inside a personal vault
+Choose which slots take priority and who can deposit items or access the vault.
+
+05-cracking-the-lock.png
+Cracking the lock
+Move each piece onto its target and confirm all three before the timer runs out.
+
+06-choosing-the-loot.png
+Choosing the loot
+Take a full stack or pick one item at a time, then seal the loot bag.
