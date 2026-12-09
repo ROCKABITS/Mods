@@ -7,20 +7,21 @@ group = mod_group_id
 base { archivesName = 'realm-gym' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-// Preserve the verified 0.5.1 base while the NeoForge edition gains new machines.
-// Only the Java 21 clamp/List conveniences are backported; game rules are unchanged.
+// Use the same eight-machine rules and equipment definitions as the other editions.
+// Backport Java 21 conveniences while keeping the Forge adapters local.
 def sharedJava = layout.buildDirectory.dir('generated/sources/shared')
 tasks.register('prepareSharedJava', Sync) {
-    from('shared/java') {
+    from('../realm-gym/src/main/java') {
         include 'pt/realmfitness/ConditioningCommands.java', 'pt/realmfitness/domain/**', 'pt/realmfitness/GymGeometry.java', 'pt/realmfitness/GymLayout.java',
-            'pt/realmfitness/client/ExercisePose.java', 'pt/realmfitness/client/TrainingPresentation.java'
+            'pt/realmfitness/client/ExercisePose.java', 'pt/realmfitness/client/TrainingPresentation.java',
+            'pt/realmfitness/client/MinigameHudRenderer.java'
         filter { line -> line.replace('Math.clamp(', 'pt.realmfitness.domain.FitnessMath.clamp(') }
     }
     into sharedJava
 }
 def sharedTests = layout.buildDirectory.dir('generated/sources/shared-tests')
 tasks.register('prepareSharedTests', Sync) {
-    from('shared/test') {
+    from('../realm-gym/src/test/java') {
         filter { line -> line.replace('.getFirst()', '.get(0)').replace('Math.clamp(', 'pt.realmfitness.domain.FitnessMath.clamp(') }
     }
     into sharedTests
@@ -76,13 +77,14 @@ sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 tasks.named('test', Test) { useJUnitPlatform() }
 processResources {
-    from('shared/resources') {
+    from('../realm-gym/src/main/resources') {
         exclude 'META-INF/**', 'pack.mcmeta', 'data/**/recipe/**'
         eachFile { f -> f.path = f.path.replace('/loot_table/', '/loot_tables/').replace('/tags/item/', '/tags/items/').replace('/tags/block/', '/tags/blocks/') }
         includeEmptyDirs = false
     }
-    from('shared/resources') {
+    from('../realm-gym/src/main/resources') {
         include 'data/**/recipe/**'
+        exclude 'data/realmfitness/recipe/whey_from_cooking_pot.json'
         eachFile { f -> f.path = f.path.replace('/recipe/', '/recipes/') }
         filter { line -> line.replace('"id": "realmfitness:', '"item": "realmfitness:') }
         includeEmptyDirs = false
