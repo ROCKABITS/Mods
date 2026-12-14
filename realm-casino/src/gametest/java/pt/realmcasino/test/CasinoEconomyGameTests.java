@@ -33,7 +33,7 @@ public final class CasinoEconomyGameTests {
     private static long total(CasinoFixture f) {
         return Math.addExact(Math.addExact(ChroniclesBridge.balance(f.owner), ChroniclesBridge.balance(f.player)),
                 Math.addExact(f.data.ledger().machines().values().stream().mapToLong(machine -> machine.bank()).sum(),
-                        f.data.ledger().credits().values().stream().mapToLong(Long::longValue).sum()));
+                        f.data.ledger().credits().values().stream().mapToLong(Long::longValue).sum()+f.data.ledger().chips().values().stream().mapToLong(Long::longValue).sum()));
     }
     private static void denied(GameTestHelper h, CasinoFixture f, CasinoActors.Actor actor, String operation, String json) {
         var before = f.data.save(new net.minecraft.nbt.CompoundTag(), h.getLevel().registryAccess());
@@ -147,15 +147,17 @@ public final class CasinoEconomyGameTests {
         try (var f = new CasinoFixture(h, BlockRegistry.ROULETTE_TABLE.get())) {
             if (!economy(h, f)) { h.succeed(); return; }
             f.fund(500_000); f.open(f.player); long total = total(f);
-            for (String selection : java.util.List.of("red", "black", "even", "odd")) {
-                var request = f.amount(f.player, 100); request.addProperty("selection", selection);
-                try (var entropy = new CasinoFixture.Entropy(CasinoFixture.draws(0))) { f.act(f.player, "bet", request); }
-                h.assertTrue(f.view(f.player).getAsJsonObject("round").get("payout").getAsLong() == 0, "European roulette zero incorrectly won an outside bet: " + selection);
-            }
-            var request = f.amount(f.player, 100); request.addProperty("selection", "number"); request.addProperty("number", 0);
-            try (var entropy = new CasinoFixture.Entropy(CasinoFixture.draws(0))) { f.act(f.player, "bet", request); }
-            h.assertTrue(f.pending(f.player) == 3_600 && ChroniclesBridge.balance(f.player) == 99_500 && total(f) == total,
-                    "A straight zero did not create the exact 36x gross return with money conservation");
+            f.amount(f.player,"buy_chips",500);
+            h.assertTrue(f.view(f.player).get("chips").getAsLong()==500 && ChroniclesBridge.balance(f.player)==99500,"Buy-in failed");
+            int[] layout=new int[49];
+            layout[0]=100; layout[44]=100; layout[45]=100;
+            var request=f.mutation(f.player);
+            request.addProperty("layout",java.util.Arrays.stream(layout).mapToObj(Integer::toString).collect(java.util.stream.Collectors.joining(",")));
+            try (var entropy = new CasinoFixture.Entropy(CasinoFixture.draws(0))) { f.act(f.player,"roulette_spin",request); }
+            h.assertTrue(f.view(f.player).get("chips").getAsLong()==3800 && total(f)==total,"Multi-bet payout on zero");
+            denied(h,f,f.player,"roulette_spin",request.toString());
+            f.amount(f.player,"redeem_chips",3800);
+            h.assertTrue(f.view(f.player).get("chips").getAsLong()==0 && ChroniclesBridge.balance(f.player)==103300 && total(f)==total,"Redemption failed");
         }
         h.succeed();
     }

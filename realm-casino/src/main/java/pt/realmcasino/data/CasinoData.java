@@ -53,7 +53,7 @@ public final class CasinoData extends SavedData {
             Objects.requireNonNull(id); Objects.requireNonNull(player); Objects.requireNonNull(kind);
             Objects.requireNonNull(ledger); states = prune(states);
             Money.checked(before); Money.checked(after);
-            if (before == after || !Set.of("deposit","bet","claim").contains(kind)) throw corrupt(null);
+            if (before == after || !Set.of("deposit","bet","claim","buy_chips","redeem_chips").contains(kind)) throw corrupt(null);
             validate(ledger, states);
         }
     }
@@ -124,7 +124,7 @@ public final class CasinoData extends SavedData {
     public static CasinoData load(CompoundTag root, HolderLookup.Provider lookup) {
         try {
             keys(root,Set.of("version","ledger","states","journal"),Set.of("version","ledger","states"));
-            type(root,"version",Tag.TAG_INT); if(root.getInt("version")!=1&&root.getInt("version")!=2&&root.getInt("version")!=3)throw corrupt(null);
+            type(root,"version",Tag.TAG_INT); if(root.getInt("version")!=1&&root.getInt("version")!=2&&root.getInt("version")!=3&&root.getInt("version")!=4)throw corrupt(null);
             CasinoData data=new CasinoData();
             data.ledger=readLedger(compound(root,"ledger"),root.getInt("version")); data.states=readStates(list(root,"states",MAX_STATES));
             validate(data.ledger,data.states);
@@ -139,7 +139,7 @@ public final class CasinoData extends SavedData {
     }
     private static CompoundTag encode(CasinoLedger ledger,Map<UUID,GameState> states,Journal journal) {
         validate(ledger,states);
-        CompoundTag root=new CompoundTag(); root.putInt("version",3); root.put("ledger",writeLedger(ledger)); root.put("states",writeStates(states));
+        CompoundTag root=new CompoundTag(); root.putInt("version",4); root.put("ledger",writeLedger(ledger)); root.put("states",writeStates(states));
         if(journal!=null) {
             CompoundTag j=new CompoundTag(); j.putUUID("id",journal.id());j.putUUID("player",journal.player());j.putLong("before",journal.before());j.putLong("after",journal.after());j.putString("kind",journal.kind());
             j.put("ledger",writeLedger(journal.ledger()));j.put("states",writeStates(journal.states()));root.put("journal",j);
@@ -159,13 +159,21 @@ public final class CasinoData extends SavedData {
         for(History row:ledger.history()) {
             CompoundTag t=new CompoundTag();t.putUUID("id",row.id());t.putUUID("machine",row.machineId());t.putUUID("player",row.player());t.putLong("stake",row.stake());t.putLong("payout",row.payout());t.putLong("settled",row.settledAt());history.add(t);
         }
+        ListTag chips = new ListTag();
+        ledger.chips().forEach((player, amount) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("player", player);
+            entry.putLong("amount", amount);
+            chips.add(entry);
+        });
+        result.put("chips", chips);
         result.put("machines",machines);result.put("rounds",rounds);result.put("credits",credits);result.put("history",history);
         ListTag tables=new ListTag();ledger.tables().values().forEach(t->tables.add(writeTable(t)));result.put("tables",tables);
         ListTag taxes=new ListTag();ledger.taxes().values().forEach(t->{CompoundTag entry=new CompoundTag();entry.putUUID("id",t.id());entry.putUUID("payer",t.payer());entry.putLong("amount",t.amount());taxes.add(entry);});result.put("taxes",taxes);return result;
     }
     private static CasinoLedger readLedger(CompoundTag tag,int version) {
         if(version<3&&((tag.contains("tables")&&!list(tag,"tables",CasinoLedger.MAX_MACHINES).isEmpty())||(tag.contains("taxes")&&!list(tag,"taxes",CasinoLedger.MAX_MACHINES).isEmpty())))throw corrupt(null);
-        keys(tag,Set.of("machines","rounds","credits","history","tables","taxes"),version>=3?Set.of("machines","rounds","credits","history","tables","taxes"):Set.of("machines","rounds","credits","history"));
+        keys(tag,Set.of("chips","machines","rounds","credits","history","tables","taxes"),version>=4?Set.of("chips","machines","rounds","credits","history","tables","taxes"):version>=3?Set.of("machines","rounds","credits","history","tables","taxes"):Set.of("machines","rounds","credits","history"));
         List<Machine> machines=new ArrayList<>();List<Round> rounds=new ArrayList<>();Map<UUID,Long> credits=new LinkedHashMap<>();List<History> history=new ArrayList<>();
         for(Tag raw:list(tag,"machines",100_000)) {
             CompoundTag t=(CompoundTag)raw;keys(t,Set.of("id","owner","kind","dimension","position","name","min","max","bank","reserved","version","capital"),version>=3?Set.of("id","owner","kind","dimension","position","name","min","max","bank","reserved","version","capital"):Set.of("id","owner","kind","dimension","position","name","min","max","bank","reserved","version"));
@@ -188,7 +196,15 @@ public final class CasinoData extends SavedData {
             for(Tag raw:list(tag,"tables",CasinoLedger.MAX_MACHINES)){TableGame table=readTable((CompoundTag)raw);if(tables.putIfAbsent(table.machine(),table)!=null)throw corrupt(null);}
             for(Tag raw:list(tag,"taxes",CasinoLedger.MAX_MACHINES)){CompoundTag t=(CompoundTag)raw;exact(t,Set.of("id","payer","amount"));var due=new CasinoLedger.TaxTransfer(uuid(t,"id"),uuid(t,"payer"),number(t,"amount"));if(taxes.putIfAbsent(due.id(),due)!=null)throw corrupt(null);}
         }
-        return new CasinoLedger(machines,rounds,credits,history,tables,taxes);
+        Map<UUID,Long> chips = new LinkedHashMap<>();
+        if (version >= 4) {
+            for (Tag raw : list(tag,"chips",CasinoLedger.MAX_CREDITORS)) {
+                CompoundTag entry = (CompoundTag) raw;
+                exact(entry,Set.of("player","amount"));
+                if (chips.put(uuid(entry,"player"),number(entry,"amount")) != null) throw corrupt(null);
+            }
+        }
+        return new CasinoLedger(machines,rounds,credits,history,tables,taxes,chips);
     }
     private static ListTag writeStates(Map<UUID,GameState> states) {
         ListTag list=new ListTag();
@@ -212,7 +228,7 @@ public final class CasinoData extends SavedData {
                 b=new Blackjack.State(ints(a,"deck",52),integer(a,"cursor"),ints(a,"player",52),ints(a,"dealer",52),Blackjack.Status.valueOf(string(a,"status",16)),Blackjack.Outcome.valueOf(string(a,"outcome",16)));
             }
             type(t,"finished",Tag.TAG_BYTE);if(t.getByte("finished")!=0&&t.getByte("finished")!=1)throw corrupt(null);
-            GameState state=new GameState(uuid(t,"id"),uuid(t,"machine"),uuid(t,"player"),Kind.valueOf(string(t,"kind",16)),number(t,"stake"),number(t,"started"),number(t,"deadline"),number(t,"revision"),b,ints(t,"reels",12),integer(t,"roulette"),string(t,"betType",16),integer(t,"betNumber"),number(t,"payout"),t.getBoolean("finished"));
+            GameState state=new GameState(uuid(t,"id"),uuid(t,"machine"),uuid(t,"player"),Kind.valueOf(string(t,"kind",16)),number(t,"stake"),number(t,"started"),number(t,"deadline"),number(t,"revision"),b,ints(t,"reels",pt.realmcasino.domain.Roulette.SPOTS),integer(t,"roulette"),string(t,"betType",16),integer(t,"betNumber"),number(t,"payout"),t.getBoolean("finished"));
             if(states.put(state.player(),state)!=null)throw corrupt(null);
         }
         return Map.copyOf(states);
@@ -241,7 +257,7 @@ public final class CasinoData extends SavedData {
     private static void validateIntent(CasinoLedger before, Journal intent) {
         java.math.BigInteger base=total(before), target=total(intent.ledger());
         if(!target.subtract(base).equals(java.math.BigInteger.valueOf(intent.before()).subtract(java.math.BigInteger.valueOf(intent.after()))))throw corrupt(null);
-        if((intent.kind().equals("claim")) != (intent.after()>intent.before()))throw corrupt(null);
+        if((intent.kind().equals("claim") || intent.kind().equals("redeem_chips")) != (intent.after()>intent.before()))throw corrupt(null);
     }
     private static java.math.BigInteger total(CasinoLedger ledger){return ledger.total();}
     private static CompoundTag writeTable(TableGame table){

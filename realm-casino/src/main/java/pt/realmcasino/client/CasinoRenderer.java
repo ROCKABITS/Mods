@@ -66,7 +66,8 @@ public final class CasinoRenderer implements BlockEntityRenderer<CasinoBlockEnti
         vertex(v,matrix,-radius,0,-radius,0,0,light,overlay);vertex(v,matrix,-radius,0,radius,0,1,light,overlay);vertex(v,matrix,radius,0,radius,1,1,light,overlay);vertex(v,matrix,radius,0,-radius,1,0,light,overlay);pose.popPose();
         // An ivory ball settles at the front pointer; its trajectory only illustrates the committed pocket.
         double ballAngle=-Math.PI/2+(1-Math.pow(1-p,3))*Math.PI*-10+Math.PI*10;
-        pose.pushPose();pose.translate(11.65/16+Math.cos(ballAngle)*.172,.845,6.4/16+Math.sin(ballAngle)*.172);
+        double orbit=radius*(.575+.30*(1-p*p));
+        pose.pushPose();pose.translate(11.65/16+Math.cos(ballAngle)*orbit,.845,6.4/16+Math.sin(ballAngle)*orbit);
         pose.mulPose(Axis.XP.rotationDegrees(90));pose.scale(.005f,.005f,.005f);
         Minecraft.getInstance().font.drawInBatch("●",-3,-3,0xFFF4E6BC,false,pose.last().pose(),buffers,net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,light);pose.popPose();
     }

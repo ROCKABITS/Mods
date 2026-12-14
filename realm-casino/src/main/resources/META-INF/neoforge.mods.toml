@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="realmcasino"
-version="0.3.0"
+version="0.4.0"
 displayName="Realm Casino"
 authors="ROCKABITS"
 logoFile="assets/realmcasino/icon.png"

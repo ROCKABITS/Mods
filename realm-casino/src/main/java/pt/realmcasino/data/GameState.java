@@ -38,7 +38,10 @@ public record GameState(UUID id, UUID machine, UUID player, Kind kind, long stak
                         || Slots.result(reels.get(0), reels.get(1), reels.get(2)).payout(stake) != payout) throw new IllegalArgumentException("Invalid slots state.");
             }
             case ROULETTE -> {
-                if (!finished || blackjack != null || !reels.isEmpty()
+                if (betType.equals("LAYOUT")) {
+                    if (!finished || blackjack != null || betNumber != -1 || Roulette.stake(reels) != stake
+                            || Roulette.layoutPayout(reels, rouletteNumber) != payout) throw new IllegalArgumentException("Invalid chip layout.");
+                } else if (!finished || blackjack != null || !reels.isEmpty()
                         || new Roulette.Bet(Roulette.Type.valueOf(betType), betNumber).payout(stake, rouletteNumber) != payout) throw new IllegalArgumentException("Invalid roulette state.");
             }
             case BLACKJACK -> {

@@ -1,13 +1,13 @@
 # Realm Casino — Cassino do Reino
 
-**Minecraft 1.21.1 · NeoForge 21.1.256+ · Java 21 · 0.3.0 Beta**
+**Minecraft 1.21.1 · NeoForge 21.1.256+ · Java 21 · 0.4.0 Beta**
 
 Constrói o teu casino com máquinas e mesas medievais funcionais. Esta versão reúne **doze jogos físicos: slots de três e cinco rolos, roleta europeia, blackjack contra a banca, Plinko, Roda da Fortuna, Travessia Real, corridas de cavalos em miniatura, Texas Hold’em, vinte e um multiplayer, dados e cara ou coroa**, com modelos próprios, animações, sons e menus em inglês e português.
 
 ## Blocos e utilização
 
 - **Máquina de slots:** móvel de dois blocos de altura, madeira escura, molduras douradas, três rolos, joias e alavanca.
-- **Mesa de roleta:** mesa de um bloco com roda, veludo e pilhas de fichas decorativas.
+- **Mesa de roleta:** compra fichas com a carteira do Realm Origins (100 fichas por 1 €) e resgata-as à mesma taxa em qualquer mesa de roleta do mundo. Escolhe o valor da ficha e clica nas casas do pano para distribuir as apostas. A primeira ficha abre uma janela de 14 segundos. Podes limpar as apostas ou rodar mais cedo. Os prémios entram no saldo de fichas.
 - **Mesa de blackjack:** mesa de um bloco com rebordo trabalhado, cartas, veludo e detalhes dourados.
 - **Painel de Plinko:** móvel de dois blocos, 78 pinos de latão em relevo, treze caixas e bola animada.
 - **Roda da Fortuna:** móvel de dois blocos com coroa, pedestal trabalhado, aro dourado e ponteiro de rubi.

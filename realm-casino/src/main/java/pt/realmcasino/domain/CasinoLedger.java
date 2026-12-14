@@ -58,6 +58,7 @@ public final class CasinoLedger {
     private final Map<UUID,TaxTransfer> taxes;
     private final Map<UUID, Machine> machines;
     private final Map<UUID, Round> rounds;
+    private final Map<UUID, Long> chips;
     private final Map<UUID, Long> credits;
     private final List<History> history;
     private final Map<Location, UUID> locations;
@@ -66,6 +67,12 @@ public final class CasinoLedger {
     public CasinoLedger(Collection<Machine> machines, Collection<Round> rounds,
                         Map<UUID, Long> credits, Collection<History> history) {this(machines,rounds,credits,history,Map.of(),Map.of());}
     public CasinoLedger(Collection<Machine> machines,Collection<Round> rounds,Map<UUID,Long> credits,Collection<History> history,Map<UUID,TableGame> tables,Map<UUID,TaxTransfer> taxes){
+        this(machines, rounds, credits, history, tables, taxes, Map.of());
+    }
+    public CasinoLedger(Collection<Machine> machines,Collection<Round> rounds,Map<UUID,Long> credits,Collection<History> history,Map<UUID,TableGame> tables,Map<UUID,TaxTransfer> taxes, Map<UUID,Long> chips){
+        if (chips.size() > MAX_CREDITORS) throw new DomainException("capacity");
+        chips.values().forEach(Money::positive);
+        this.chips = Map.copyOf(chips);
         Objects.requireNonNull(machines, "machines"); Objects.requireNonNull(rounds, "rounds");
         Objects.requireNonNull(credits, "credits"); Objects.requireNonNull(history, "history");
         if (machines.size() > MAX_MACHINES || rounds.size() > MAX_ROUNDS || credits.size() > MAX_CREDITORS || history.size() > MAX_HISTORY)
@@ -135,7 +142,7 @@ public final class CasinoLedger {
     public Map<UUID,TaxTransfer> taxes(){return taxes;}
     public boolean tableBusy(UUID machine){return tables.containsKey(machine)&&!tables.get(machine).finished();}
     public boolean playerBusy(UUID player){return rounds.values().stream().anyMatch(r->r.player().equals(player))||tables.values().stream().anyMatch(t->!t.finished()&&t.seat(player)!=null);}
-    public java.math.BigInteger total(){java.math.BigInteger total=java.math.BigInteger.ZERO;for(Machine m:machines.values())total=total.add(java.math.BigInteger.valueOf(m.bank()));for(long n:credits.values())total=total.add(java.math.BigInteger.valueOf(n));for(TableGame t:tables.values())total=total.add(java.math.BigInteger.valueOf(t.escrow()));for(TaxTransfer t:taxes.values())total=total.add(java.math.BigInteger.valueOf(t.amount()));return total;}
+    public java.math.BigInteger total(){java.math.BigInteger total=java.math.BigInteger.ZERO;for(Machine m:machines.values())total=total.add(java.math.BigInteger.valueOf(m.bank()));for(long n:chips.values())total=total.add(java.math.BigInteger.valueOf(n));for(long n:credits.values())total=total.add(java.math.BigInteger.valueOf(n));for(TableGame t:tables.values())total=total.add(java.math.BigInteger.valueOf(t.escrow()));for(TaxTransfer t:taxes.values())total=total.add(java.math.BigInteger.valueOf(t.amount()));return total;}
     public Map<UUID, Machine> machines() { return machines; }
     public Map<UUID, Round> rounds() { return rounds; }
     public Map<UUID, Long> credits() { return credits; }
@@ -146,6 +153,17 @@ public final class CasinoLedger {
         return id == null ? Optional.empty() : machine(id);
     }
     public long credit(UUID player) { return credits.getOrDefault(Objects.requireNonNull(player, "player"), 0L); }
+    public Map<UUID,Long> chips() { return chips; }
+    public long chips(UUID player) { return chips.getOrDefault(player, 0L); }
+    public CasinoLedger changeChips(UUID player, long delta) {
+        long balance = Math.addExact(chips(player), delta);
+        if (balance < 0) throw new DomainException("insufficient_chips");
+        var updated = new LinkedHashMap<>(chips);
+        if (balance == 0) updated.remove(player);
+        else updated.put(player, Money.checked(balance));
+        return new CasinoLedger(machines.values(), rounds.values(), credits, history, tables, taxes, updated);
+    }
+
     public long pending(UUID player) { return credit(player); }
 
     public CasinoLedger register(UUID id, UUID owner, Kind kind, String dimension, long position,
@@ -173,15 +191,15 @@ public final class CasinoLedger {
         var updated=new LinkedHashMap<>(credits);long net=amount-tax;if(net>0)updated.put(owner,Money.add(credit(owner),net));
         var due=new LinkedHashMap<>(taxes);if(tax>0&&due.putIfAbsent(receipt,new TaxTransfer(receipt,owner,tax))!=null)throw new DomainException("duplicate");
         var banks=new LinkedHashMap<>(machines);banks.put(id,capital(bank(before,before.bank()-amount,before.reserved()),Math.max(0,before.capital()-amount)));
-        return new CasinoLedger(banks.values(),rounds.values(),updated,history,tables,due);
+        return new CasinoLedger(banks.values(),rounds.values(),updated,history,tables,due,chips);
     }
-    public CasinoLedger taxPaid(UUID id){if(!taxes.containsKey(id))throw new DomainException("invalid");var due=new LinkedHashMap<>(taxes);due.remove(id);return new CasinoLedger(machines.values(),rounds.values(),credits,history,tables,due);}
+    public CasinoLedger taxPaid(UUID id){if(!taxes.containsKey(id))throw new DomainException("invalid");var due=new LinkedHashMap<>(taxes);due.remove(id);return new CasinoLedger(machines.values(),rounds.values(),credits,history,tables,due,chips);}
     public CasinoLedger remove(UUID id, UUID owner) {
         Machine before = owned(id, owner);
         if (before.bank() != 0 || before.reserved() != 0 || tableBusy(id) || rounds.values().stream().anyMatch(round -> round.machineId().equals(id)))
             throw new DomainException("bank_not_empty");
         Map<UUID, Machine> updated = new LinkedHashMap<>(machines); updated.remove(id);
-        var kept=new LinkedHashMap<>(tables);kept.remove(id);return new CasinoLedger(updated.values(), rounds.values(), credits, history,kept,taxes);
+        var kept=new LinkedHashMap<>(tables);kept.remove(id);return new CasinoLedger(updated.values(), rounds.values(), credits, history,kept,taxes,chips);
     }
     /** The caller must successfully debit the stake before committing the returned ledger. */
     public CasinoLedger startBet(UUID machineId, UUID player, long stake, UUID roundId, long expectedVersion, long now) {
@@ -211,6 +229,15 @@ public final class CasinoLedger {
             throw new DomainException("payout_invalid");
         return settleInternal(round, grossPayout, now);
     }
+    public CasinoLedger settleRoulette(UUID id, List<Integer> layout, int pocket, long now) {
+        Round round = requireRound(id);
+        if (require(round.machineId()).kind() != Kind.ROULETTE || Roulette.stake(layout) != round.stake())
+            throw new DomainException("invalid");
+        long payout = Roulette.layoutPayout(layout, pocket);
+        var settled = settleInternal(round, payout, now);
+        return payout == 0 ? settled : settled.claim(round.player(), payout).changeChips(round.player(), payout);
+    }
+
     /** Recovery-only refund. The stake is returned once; no new money is created. */
     public CasinoLedger refund(UUID roundId, long now) {
         Round round = requireRound(roundId);
@@ -221,14 +248,14 @@ public final class CasinoLedger {
         if (Money.positive(amount) > credit(player)) throw new DomainException("pending_insufficient");
         Map<UUID, Long> updated = new LinkedHashMap<>(credits);
         if (amount == credit(player)) updated.remove(player); else updated.put(player, credit(player) - amount);
-        return new CasinoLedger(machines.values(), rounds.values(), updated, history,tables,taxes);
+        return new CasinoLedger(machines.values(), rounds.values(), updated, history,tables,taxes,chips);
     }
     public CasinoLedger joinTable(UUID machineId,UUID player,long stake,UUID id,long expectedVersion,int coinSide,long now){
         Machine machine=require(machineId);if(machine.version()!=expectedVersion)throw new DomainException("stale");
         if(!TableGame.shared(machine.kind())||stake<machine.minBet()||stake>machine.maxBet()||machine.kind()==Kind.POKER&&stake<2||playerBusy(player))throw new DomainException("table_unavailable");
         TableGame previous=tables.get(machineId);TableGame table=previous==null||previous.finished()?TableGame.lobby(id,machineId,machine.kind(),player,stake,coinSide,previous==null?0:(previous.dealer()+1)%6,now):previous.join(player,stake);
         var updated=new LinkedHashMap<>(tables);updated.put(machineId,table);var banks=new LinkedHashMap<>(machines);banks.put(machineId,bank(machine,machine.bank(),machine.reserved()));
-        return new CasinoLedger(banks.values(),rounds.values(),credits,history,updated,taxes);
+        return new CasinoLedger(banks.values(),rounds.values(),credits,history,updated,taxes,chips);
     }
     public CasinoLedger leaveTable(UUID machineId,UUID player,long now){
         TableGame table=tables.get(machineId);if(table==null||table.phase()!=TableGame.Phase.WAITING||table.seat(player)==null)throw new DomainException("table_unavailable");
@@ -236,7 +263,7 @@ public final class CasinoLedger {
         var claims=new LinkedHashMap<>(credits);claims.put(player,Money.add(credit(player),table.seat(player).buyIn()));
         var banks=new LinkedHashMap<>(machines);Machine machine=require(machineId);banks.put(machineId,bank(machine,machine.bank(),machine.reserved()));
         var audit=new ArrayList<>(history);audit(audit,UUID.nameUUIDFromBytes((table.id()+":"+player+":leave:"+table.revision()).getBytes(java.nio.charset.StandardCharsets.UTF_8)),machineId,player,table.seat(player).buyIn(),table.seat(player).buyIn(),now);
-        return new CasinoLedger(banks.values(),rounds.values(),claims,audit,updated,taxes);
+        return new CasinoLedger(banks.values(),rounds.values(),claims,audit,updated,taxes,chips);
     }
     public CasinoLedger updateTable(TableGame next,long now){
         TableGame before=tables.get(next.machine());if(before==null||before.finished()||!before.id().equals(next.id())||next.revision()<=before.revision()||next.stake()!=before.stake()||!before.seats().stream().map(TableGame.Seat::player).toList().equals(next.seats().stream().map(TableGame.Seat::player).toList()))throw new DomainException("stale_round");
@@ -246,7 +273,7 @@ public final class CasinoLedger {
             audit(audit,UUID.nameUUIDFromBytes((next.id()+":"+seat.player()).getBytes(java.nio.charset.StandardCharsets.UTF_8)),next.machine(),seat.player(),seat.buyIn(),payout,now);
         }
         var banks=new LinkedHashMap<>(machines);Machine machine=require(next.machine());banks.put(machine.id(),bank(machine,machine.bank(),machine.reserved()));
-        return new CasinoLedger(banks.values(),rounds.values(),claims,audit,updated,taxes);
+        return new CasinoLedger(banks.values(),rounds.values(),claims,audit,updated,taxes,chips);
     }
     private static void audit(ArrayList<History> rows,UUID id,UUID machine,UUID player,long stake,long payout,long now){long at=rows.isEmpty()?now:Math.max(now,rows.getLast().settledAt());rows.add(new History(id,machine,player,stake,payout,at));if(rows.size()>MAX_HISTORY)rows.removeFirst();}
     public static long maximumPayout(Kind kind, long stake) {
@@ -303,7 +330,7 @@ public final class CasinoLedger {
         if (!machine.owner().equals(Objects.requireNonNull(owner, "owner"))) throw new DomainException("owner_only");
         return machine;
     }
-    private CasinoLedger replace(Machine machine,Map<UUID,Round> rounds,Map<UUID,Long> credits,Collection<History> history){var updated=new LinkedHashMap<>(machines);updated.put(machine.id(),machine);return new CasinoLedger(updated.values(),rounds.values(),credits,history,tables,taxes);}
+    private CasinoLedger replace(Machine machine,Map<UUID,Round> rounds,Map<UUID,Long> credits,Collection<History> history){var updated=new LinkedHashMap<>(machines);updated.put(machine.id(),machine);return new CasinoLedger(updated.values(),rounds.values(),credits,history,tables,taxes,chips);}
     private static Machine bank(Machine before, long bank, long reserved) {
         return new Machine(before.id(), before.owner(), before.kind(), before.dimension(), before.position(), before.name(),
                 before.minBet(), before.maxBet(), bank, reserved, nextVersion(before), before.capital());

@@ -30,7 +30,14 @@ public final class CasinoScreen extends Screen {
     private static final String[] SYMBOLS={"crown","ruby","sapphire","emerald","bell","moon","horseshoe","cherry"};
     private static final int[] TRIPLES={100,80,50,32,24,16,12,6};
     private static final int[] WHEEL={0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26};
-    private static final int[] RED_NUMBERS={1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36};
+    private static final net.minecraft.resources.ResourceLocation CLOTH = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("realmcasino","textures/gui/roulette_cloth.png");
+    private static final net.minecraft.resources.ResourceLocation ROTOR = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("realmcasino","textures/gui/roulette_rotor.png");
+    private final int[] layout = new int[pt.realmcasino.domain.Roulette.SPOTS];
+    private int chip = 100;
+    private boolean wheelView;
+    private long bettingDeadline;
+    private String chipQuantity = "100";
+    private EditBox chipInput;
     private JsonObject data;
     private BiConsumer<String,JsonObject> requestSender=CasinoNetwork::request;
     private Tab tab=Tab.PLAY;
@@ -38,7 +45,7 @@ public final class CasinoScreen extends Screen {
     private final List<BodyWidget> bodyWidgets=new ArrayList<>();
     private EditBox stakeInput,amountInput,nameInput,minInput,maxInput,raiseInput;
     private String raiseDraft="1.00",coinSide="heads";
-    private String stakeDraft="",amountDraft="100.00",nameDraft="",minDraft="",maxDraft="",selection="red",notice="",animatedRound="";
+    private String stakeDraft="",amountDraft="100.00",nameDraft="",minDraft="",maxDraft="",notice="",animatedRound="";
     private int selectedNumber=17,px,py,pw,ph,bodyTop,bodyBottom,scroll,contentHeight,ticks,waitTicks,reelSounds;
     private long animatedRevision=-1,animationStart;
     private boolean waiting,error,completionSound;
@@ -61,7 +68,13 @@ public final class CasinoScreen extends Screen {
         });
     }
     private void accept(JsonObject snapshot) {
-        remember();if(flag(snapshot,"shared")&&snapshot.has("table")&&snapshot.get("table").isJsonObject()){var incoming=snapshot.getAsJsonObject("table");if(!game().equals("poker")&&str(incoming,"phase").equals("waiting")&&!flag(incoming,"seated"))stakeDraft=decimal(num(incoming,"stake"));}animationFromStep=str(round(),"id").equals(str(snapshot.has("round")&&snapshot.get("round").isJsonObject()?snapshot.getAsJsonObject("round"):new JsonObject(),"id"))?(int)num(round(),"steps"):0;data=snapshot;waiting=false;waitTicks=0;readNotice();beginAnimation(true);
+        remember();
+        if (game().equals("roulette") && !str(houseRound(),"id").equals(str(snapshot.has("round") && snapshot.get("round").isJsonObject() ? snapshot.getAsJsonObject("round") : new JsonObject(),"id"))) {
+            java.util.Arrays.fill(layout,0);
+            wheelView = true;
+            bettingDeadline = 0;
+        }
+        if(flag(snapshot,"shared")&&snapshot.has("table")&&snapshot.get("table").isJsonObject()){var incoming=snapshot.getAsJsonObject("table");if(!game().equals("poker")&&str(incoming,"phase").equals("waiting")&&!flag(incoming,"seated"))stakeDraft=decimal(num(incoming,"stake"));}animationFromStep=str(round(),"id").equals(str(snapshot.has("round")&&snapshot.get("round").isJsonObject()?snapshot.getAsJsonObject("round"):new JsonObject(),"id"))?(int)num(round(),"steps"):0;data=snapshot;waiting=false;waitTicks=0;readNotice();beginAnimation(true);
         if(!flag(data,"owner"))tab=tab==Tab.OWNER?Tab.PLAY:tab;
         if("gui.realmcasino.configured".equals(str(data,"message"))){nameDraft=str(data,"name");minDraft=decimal(num(data,"minBet"));maxDraft=decimal(num(data,"maxBet"));}
         rebuild();
@@ -108,19 +121,24 @@ public final class CasinoScreen extends Screen {
         }
         // Refresh also detects a timeout, another user's busy hand, or a dismantled physical machine.
         if(ticks%120==0&&!waiting&&!animating()&&bodyWidgets.stream().noneMatch(e->e.widget() instanceof EditBox box&&box.isFocused()))request("refresh",new JsonObject());
+        if (bettingDeadline != 0 && tab == Tab.PLAY && !waiting && now() >= bettingDeadline) {
+            bettingDeadline = 0;
+            if (canSpinChips()) spinChips();
+        }
         super.tick();
     }
     private boolean wide(){return pw>=600;}
     private boolean compact(){return ph<300;}
     @Override protected void init(){
-        paintings.clear();bodyWidgets.clear();stakeInput=null;amountInput=null;nameInput=null;minInput=null;maxInput=null;raiseInput=null;
+        paintings.clear();bodyWidgets.clear();chipInput=null;stakeInput=null;amountInput=null;nameInput=null;minInput=null;maxInput=null;raiseInput=null;
         pw=Math.min(780,width-12);ph=Math.min(430,height-12);px=(width-pw)/2;py=(height-ph)/2;
         int tabsY=py+(compact()?34:51);bodyTop=tabsY+27;bodyBottom=py+ph-(compact()?34:41);
         int count=flag(data,"owner")?3:2,tw=Math.min(142,(pw-36-(count-1)*5)/count);
-        for(int i=0;i<count;i++){Tab value=Tab.values()[i];button(px+17+i*(tw+5),tabsY,tw,20,tr(value.name().toLowerCase(Locale.ROOT)),()->{remember();tab=value;scroll=0;rebuild();},value==tab,false);}
+        for(int i=0;i<count;i++){Tab value=Tab.values()[i];button(px+17+i*(tw+5),tabsY,tw,20,tr(value.name().toLowerCase(Locale.ROOT)),()->{remember();bettingDeadline=0;tab=value;scroll=0;rebuild();},value==tab,false);}
         int x=px+17,w=pw-34,y=bodyTop;
         if(tab==Tab.PLAY){
-            if(wide()){int side=230,gw=w-side-12;int a=gamePanel(x,y,gw),b=summary(x+gw+12,y,side);contentHeight=Math.max(a,b)-y;}
+            if(game().equals("roulette")){int end=roulettePanel(x,y,w);contentHeight=summary(x,end+10,w)-y;}
+            else if(wide()){int side=230,gw=w-side-12;int a=gamePanel(x,y,gw),b=summary(x+gw+12,y,side);contentHeight=Math.max(a,b)-y;}
             else {int end=gamePanel(x,y,w);contentHeight=summary(x,end+10,w)-y;}
         }else if(tab==Tab.RULES)contentHeight=rules(x,y,w)-y;
         else contentHeight=owner(x,y,w)-y;
@@ -132,18 +150,13 @@ public final class CasinoScreen extends Screen {
         scroll=Math.clamp(scroll,0,maximumScroll());positionWidgets();
         button(px+pw-92,py+ph-27,75,18,tr("close"),this::onClose,false,false);
     }
-    private void remember(){if(stakeInput!=null)stakeDraft=stakeInput.getValue();if(amountInput!=null)amountDraft=amountInput.getValue();if(nameInput!=null)nameDraft=nameInput.getValue();if(minInput!=null)minDraft=minInput.getValue();if(maxInput!=null)maxDraft=maxInput.getValue();if(raiseInput!=null)raiseDraft=raiseInput.getValue();}
+    private void remember(){if(chipInput!=null)chipQuantity=chipInput.getValue();if(stakeInput!=null)stakeDraft=stakeInput.getValue();if(amountInput!=null)amountDraft=amountInput.getValue();if(nameInput!=null)nameDraft=nameInput.getValue();if(minInput!=null)minDraft=minInput.getValue();if(maxInput!=null)maxDraft=maxInput.getValue();if(raiseInput!=null)raiseDraft=raiseInput.getValue();}
     private void rebuild(){clearWidgets();init();}
     private int gamePanel(int x,int y,int w){
         if(shared())return tablePanel(x,y,w);
         int h=switch(game()){case "plinko"->270;case "wheel"->266;case "chicken"->242;case "roulette"->249;case "blackjack"->238;case "horses"->260;default->225;};
-        final int top=y;paintings.add(g->{CasinoTheme.felt(g,x,top,w,h);if(game().equals("slots")||game().equals("slots_five"))drawSlots(g,x,top,w,h);else if(game().equals("roulette"))drawRoulette(g,x,top,w,h);else if(game().equals("blackjack"))drawBlackjack(g,x,top,w,h);else drawArcade(g,x,top,w,h);});
+        final int top=y;paintings.add(g->{CasinoTheme.felt(g,x,top,w,h);if(game().equals("slots")||game().equals("slots_five"))drawSlots(g,x,top,w,h);else if(game().equals("blackjack"))drawBlackjack(g,x,top,w,h);else drawArcade(g,x,top,w,h);});
         y+=h+8;
-        if(game().equals("roulette")){
-            label(tr("bet_choice"),x+3,y,w,CasinoTheme.MUTED,false);y+=15;
-            int cell=(w-16)/5;for(int i=0;i<5;i++){String choice=List.of("red","black","even","odd","number").get(i);bodyButton(x+i*(cell+4),y,cell,19,tr(choice),()->{remember();selection=choice;rebuild();},selection.equals(choice));}y+=25;
-            if(selection.equals("number")){int ww=(w-12)/9;for(int n=0;n<=36;n++){final int pocket=n;int row=n/9,col=n%9;bodyButton(x+col*(ww+1),y+row*20,ww,18,Component.literal(""+n),()->{remember();selectedNumber=pocket;rebuild();},selectedNumber==n);}y+=103;}
-        }
         if(game().equals("horses")){int cell=(w-12)/4;for(int i=0;i<4;i++){final int horse=i;bodyButton(x+i*(cell+4),y,cell,21,tr("horse_number",i+1),()->{remember();selectedNumber=horse;rebuild();},selectedNumber==i);}y+=29;}
         if(activeHand()&&game().equals("blackjack")){
             label(tr("your_turn"),x+4,y,w-8,CasinoTheme.LIGHT,true);y+=17;
@@ -214,7 +227,7 @@ public final class CasinoScreen extends Screen {
         if(shared())return tableSummary(x,y,w);
         final int top=y;paintings.add(g->CasinoTheme.plaque(g,x,top,w,111));
         stat(tr("wallet"),money(num(data,"balance")),x+12,y+12,w-24,CasinoTheme.LIGHT);stat(tr("bank"),money(num(data,"bank")),x+12,y+42,w-24,CasinoTheme.GOLD);stat(tr("available"),money(num(data,"available")),x+12,y+74,w-24,CasinoTheme.MUTED);y+=121;
-        if(wide()&&!activeHand())y=stakeControls(x,y,w)+7;
+        if(wide()&&!activeHand()&&!game().equals("roulette"))y=stakeControls(x,y,w)+7;
         label(tr("bet_limits",money(num(data,"minBet")),money(num(data,"maxBet"))),x+3,y,w-6,CasinoTheme.MUTED,false);y+=19;
         if(num(data,"pending")>0&&!animating()){label(tr("pending",money(num(data,"pending"))),x+3,y,w-6,CasinoTheme.GOLD,true);y+=17;var claim=bodyButton(x,y,w,22,tr("claim"),()->{var a=new JsonObject();a.addProperty("amount",0);request("claim",a);},true);claim.active=!waiting&&flag(data,"economyAvailable");y+=30;}
         y=paragraph(tr("virtual_only"),x+3,y,w-6,CasinoTheme.MUTED)+10;
@@ -278,7 +291,7 @@ public final class CasinoScreen extends Screen {
     private boolean affordable(){long amount=draftStake();if(amount<=0)return false;try{long max=pt.realmcasino.domain.CasinoLedger.maximumPayout(pt.realmcasino.domain.CasinoLedger.Kind.valueOf(game().toUpperCase(Locale.ROOT)),amount);return Math.addExact(num(data,"available"),amount)>=max;}catch(RuntimeException overflow){return false;}}
     private boolean canBet(){long amount=draftStake();if(shared())return !waiting&&!animating()&&flag(data,"canJoin")&&flag(data,"economyAvailable")&&amount>=num(data,"minBet")&&amount<=num(data,"maxBet")&&amount<=num(data,"balance")&&amount>0&&(game().equals("poker")||num(table(),"stake")==0||str(table(),"phase").equals("finished")||amount==num(table(),"stake"));return !activeHand()&&!waiting&&!animating()&&!flag(data,"busy")&&flag(data,"economyAvailable")&&amount>=num(data,"minBet")&&amount<=num(data,"maxBet")&&amount>0&&amount<=num(data,"balance")&&affordable()&&(!game().equals("blackjack")||amount%2==0);}
     private String playKey(){return switch(game()){case "slots","slots_five"->"spin";case "horses"->"race_start";case "poker","blackjack_pvp","dice","coin"->"table_join";case "roulette"->"roulette_spin";case "plinko"->"drop_ball";case "wheel"->"wheel_spin";case "chicken"->"chicken_start";default->"deal";};}
-    private void bet(){remember();if(!canBet())return;JsonObject args=new JsonObject();args.addProperty("amount",parseAmount(stakeDraft));if(shared()){if(game().equals("coin"))args.addProperty("selection",coinSide);request("table_join",args);return;}if(game().equals("horses"))args.addProperty("number",selectedNumber);if(game().equals("roulette")){args.addProperty("selection",selection);if(selection.equals("number"))args.addProperty("number",selectedNumber);}request("bet",args);}
+    private void bet(){remember();if(!canBet())return;JsonObject args=new JsonObject();args.addProperty("amount",parseAmount(stakeDraft));if(shared()){if(game().equals("coin"))args.addProperty("selection",coinSide);request("table_join",args);return;}if(game().equals("horses"))args.addProperty("number",selectedNumber);request("bet",args);}
     private void handAction(String operation){JsonObject args=new JsonObject();args.addProperty("round",str(round(),"id"));args.addProperty("revision",num(round(),"revision"));request(operation,args);}
     private void funds(String operation){remember();try{long amount=parseAmount(amountDraft);if(amount<=0)throw new IllegalArgumentException();JsonObject args=new JsonObject();args.addProperty("amount",amount);request(operation,args);}catch(RuntimeException invalid){localAmountError();}}
     private void configure(){remember();try{long min=parseAmount(minDraft),max=parseAmount(maxDraft);if(min<=0||max<min)throw new IllegalArgumentException();JsonObject args=new JsonObject();args.addProperty("name",nameDraft);args.addProperty("minBet",min);args.addProperty("maxBet",max);request("configure",args);}catch(RuntimeException invalid){localAmountError();}}
@@ -311,26 +324,119 @@ public final class CasinoScreen extends Screen {
         int line=top+rh/2;g.fill(left-6,line,left-1,line+1,CasinoTheme.GOLD);CasinoTheme.diamond(g,left-10,line,3,CasinoTheme.GOLD);g.fill(left+total+1,line,left+total+6,line+1,CasinoTheme.GOLD);CasinoTheme.diamond(g,left+total+10,line,3,CasinoTheme.GOLD);
         centered(g,tr("gross"),x+w/2,y+h-49,w-24,CasinoTheme.MUTED,false);drawOutcome(g,x,y+h-32,w);
     }
-    private static int pocketColor(int number){if(number==0)return 0xFF2F7752;for(int red:RED_NUMBERS)if(red==number)return 0xFFA44244;return 0xFF25282B;}
-    private static final List<int[]> WHEEL_PIXELS=wheelPixels();
-    private static List<int[]> wheelPixels(){var spans=new ArrayList<int[]>();int r=75;for(int yy=-r;yy<=r;yy++){int begin=-r,last=0;for(int xx=-r;xx<=r+1;xx++){double distance=Math.hypot(xx,yy);int color=0;if(xx<=r&&distance<=r&&distance>=35){double a=Math.atan2(yy,xx);if(a<0)a+=Math.PI*2;int index=(int)(a/(Math.PI*2)*37)%37;color=pocketColor(WHEEL[index]);}if(color!=last){if(last!=0)spans.add(new int[]{begin,yy,xx,last});begin=xx;last=color;}}}return List.copyOf(spans);}
-    private void drawRoulette(GuiGraphics g,int x,int y,int w,int h){
-        centered(g,tr("roulette_subtitle"),x+w/2,y+14,w-24,CasinoTheme.MUTED,false);
-        int cx=x+w/2,cy=y+118;double p=progress();JsonArray results=array(round(),"results");int result=results.size()==1?results.get(0).getAsInt():0,index=0;for(int i=0;i<37;i++)if(WHEEL[i]==result)index=i;
-        double finalAngle=-Math.PI/2-(index+.5)*Math.PI*2/37,spin=results.size()==1?(1-Math.pow(1-p,4))*Math.PI*8:0;
-        double wheelAngle=results.size()==1?finalAngle+Math.PI*8-spin:-Math.PI/2;
-        CasinoTheme.disk(g,cx+2,cy+4,84,0x55000000);CasinoTheme.disk(g,cx,cy,83,0xFF513829);CasinoTheme.disk(g,cx,cy,80,0xFFE1BB6B);CasinoTheme.disk(g,cx,cy,77,0xFF8B6336);
-        g.pose().pushPose();g.pose().translate(cx,cy,0);g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float)wheelAngle));
-        for(int[] span:WHEEL_PIXELS)g.fill(span[0],span[1],span[2],span[1]+1,span[3]);
-        for(int i=0;i<37;i++){
-            double angle=(i+.5)*Math.PI*2/37;String text=""+WHEEL[i];
-            g.pose().pushPose();g.pose().translate(Math.cos(angle)*64,Math.sin(angle)*64,0);g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float)(angle+Math.PI/2)));g.pose().scale(.72f,.72f,1);g.drawString(font,text,-font.width(text)/2,-4,CasinoTheme.LIGHT,false);g.pose().popPose();
+    private long totalChips() { return java.util.Arrays.stream(layout).asLongStream().sum(); }
+
+    private int roulettePanel(int x,int y,int w) {
+        final int top = y;
+        int height = Math.clamp(w * 440 / 1120,120,204);
+        int bw = Math.min(w,height*1120/440), left = x+(w-bw)/2;
+        boolean wheel = wheelView || animating();
+        if (wheel) paintings.add(g -> drawRotor(g,x,top,w,height));
+        else {
+            paintings.add(g -> g.blit(CLOTH,left,top,bw,height,0,0,1120,440,1120,440));
+            for (int id=0;id<layout.length;id++) {
+                int col,row,cols=1,rows=1;
+                if(id==0){col=0;row=0;rows=3;}
+                else if(id<=36){col=1+(id-1)/3;row=2-(id-1)%3;}
+                else if(id<40){col=13;row=39-id;}
+                else if(id<43){col=1+4*(id-40);row=3;cols=4;}
+                else {col=1+2*(id-43);row=4;cols=2;}
+                int bx=left+(28+col*76)*bw/1120, by=top+(25+row*78)*height/440;
+                int right=left+(28+(col+cols)*76)*bw/1120, bottom=top+(25+(row+rows)*78)*height/440;
+                RouletteSpot spot=new RouletteSpot(bx,by,right-bx,bottom-by,id);
+                addRenderableWidget(spot);bodyWidgets.add(new BodyWidget(spot,by));
+            }
         }
-        g.pose().popPose();CasinoTheme.disk(g,cx,cy,34,0xFFD2A45D);CasinoTheme.disk(g,cx,cy,31,0xFF65462E);CasinoTheme.disk(g,cx,cy,25,0xFF9C6D3C);CasinoTheme.crown(g,cx,cy,2);
-        double ballAngle=results.size()==1?-Math.PI/2+(1-Math.pow(1-p,3))*Math.PI*-10+Math.PI*10:-Math.PI/2;
-        int radius=(int)Math.round(79-8*Math.pow(p,4));int bx=cx+(int)Math.round(Math.cos(ballAngle)*radius),by=cy+(int)Math.round(Math.sin(ballAngle)*radius);
-        CasinoTheme.disk(g,bx+1,by+1,3,0x77000000);CasinoTheme.disk(g,bx,by,3,CasinoTheme.LIGHT);g.fill(bx-1,by-2,bx+1,by,0xFFFFFFFF);
-        centered(g,selection.equals("number")?tr("selected_number",selectedNumber):tr(selection),cx,y+h-37,w-24,CasinoTheme.MUTED,false);drawOutcome(g,x,y+h-22,w);
+        y+=height+5;
+        long total=totalChips();
+        final int balanceY = y;
+        label(tr("chip_balance",num(data,"chips"),total),x+2,y,w-54,CasinoTheme.GOLD,true);
+        paintings.add(g -> {
+            if (bettingDeadline != 0) g.drawString(font, Math.max(0,(bettingDeadline-now()+999)/1000)+" s",x+w-44,balanceY,CasinoTheme.LIGHT,false);
+        });
+        y+=14;
+        int[] values={1,5,25,100,500}; int unit=w/values.length;
+        for(int i=0;i<values.length;i++){
+            int value=values[i];
+            bodyButton(x+i*unit,y,unit-2,18,Component.literal(""+value),()->{remember();chip=value;rebuild();},chip==value);
+        }
+        y+=22;
+        int third=w/3;
+        bodyButton(x,y,third-2,21,tr(wheel?"chip_board":"chip_wheel"),()->{remember();wheelView=!wheel;rebuild();},false).active=!animating();
+        bodyButton(x+third,y,third-2,21,tr("chip_clear"),()->{remember();bettingDeadline=0;java.util.Arrays.fill(layout,0);rebuild();},false).active=!waiting && total>0;
+        bodyButton(x+2*third,y,w-2*third,21,tr("roulette_spin"),this::spinChips,true).active=canSpinChips();
+        y+=28;
+        label(tr("chip_rate",money(num(data,"balance"))),x+2,y,w,CasinoTheme.MUTED,false);y+=15;
+        chipInput=input(x,y,third-4,chipQuantity,17,tr("chip_quantity"));
+        bodyButton(x+third,y,third-2,21,tr("buy_chips"),()->exchangeChips("buy_chips"),false).active=!waiting&&flag(data,"economyAvailable");
+        bodyButton(x+2*third,y,w-2*third,21,tr("redeem_chips"),()->exchangeChips("redeem_chips"),false).active=!waiting&&flag(data,"economyAvailable");
+        return y+26;
+    }
+    private void exchangeChips(String operation) {
+        remember();
+        try {
+            long quantity=Long.parseLong(chipQuantity.trim());
+            if(quantity<=0)throw new NumberFormatException();
+            JsonObject args=new JsonObject();args.addProperty("amount",quantity);request(operation,args);
+        } catch(NumberFormatException e){localAmountError();}
+    }
+    private boolean canSpinChips() {
+        long total = totalChips();
+        return total > 0 && !waiting && !animating() && !flag(data,"busy") && total >= num(data,"minBet")
+                && total <= num(data,"maxBet") && total <= num(data,"chips");
+    }
+    private void spinChips() {
+        bettingDeadline = 0;
+        JsonObject args=new JsonObject();
+        args.addProperty("layout",java.util.Arrays.stream(layout).mapToObj(Integer::toString).collect(java.util.stream.Collectors.joining(",")));
+        request("roulette_spin",args);
+    }
+    private final class RouletteSpot extends AbstractButton {
+        final int id;
+        RouletteSpot(int x,int y,int w,int h,int id) {
+            super(x,y,w,h,spotName(id));this.id=id;
+            setTooltip(Tooltip.create(tr("chip_place",spotName(id),layout[id])));
+        }
+        @Override public void onPress(){
+            long next=totalChips()+chip;
+            if(waiting||next>num(data,"chips")||next>num(data,"maxBet"))return;
+            remember();layout[id]+=chip;
+            if (bettingDeadline==0) bettingDeadline=now()+14_000;
+            rebuild();
+        }
+        @Override protected void updateWidgetNarration(NarrationElementOutput out){defaultButtonNarrationText(out);}
+        @Override protected void renderWidget(GuiGraphics g,int mx,int my,float partial){
+            int x=getX(),y=getY(),cx=x+getWidth()/2,cy=y+getHeight()/2;
+            if(isHoveredOrFocused())g.fill(x,y,x+getWidth(),y+getHeight(),0x38FFF1C6);
+            if(layout[id]==0)return;
+            int radius=Math.min(9,Math.min(getWidth(),getHeight())/2-1);
+            CasinoTheme.disk(g,cx,cy+2,radius,0xFF403322);
+            CasinoTheme.disk(g,cx,cy,radius,0xFFF7E4AE);
+            CasinoTheme.disk(g,cx,cy,radius-2,0xFF25735E);
+            g.drawCenteredString(font,Integer.toString(layout[id]),cx,cy-4,0xFFFFF1CF);
+        }
+    }
+    private static Component spotName(int id){
+        if(id<=36)return Component.literal(""+id);
+        if(id<40)return tr("chip_column",id-36);
+        if(id<43)return tr("chip_dozen",id-39);
+        return new Component[]{Component.literal("1–18"),tr("even"),tr("red"),tr("black"),tr("odd"),Component.literal("19–36")}[id-43];
+    }
+    private void drawRotor(GuiGraphics g,int x,int y,int w,int h){
+        CasinoTheme.felt(g,x,y,w,h);
+        JsonArray results=array(round(),"results");
+        int result=results.isEmpty()?0:results.get(0).getAsInt(),index=0;
+        for(int i=0;i<WHEEL.length;i++)if(WHEEL[i]==result)index=i;
+        double p=progress(), remaining=Math.pow(1-p,3);
+        float angle=(float)(-Math.PI/2-(index+.5)*Math.TAU/37+remaining*Math.TAU*4);
+        int cx=x+w/2,cy=y+h/2-5,r=(h-25)/2;
+        g.pose().pushPose();g.pose().translate(cx,cy,0);g.pose().scale(1.15f,.94f,1);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotation(angle));
+        g.blit(ROTOR,-r,-r,r*2,r*2,0,0,512,512,512,512);g.pose().popPose();
+        double ball=-Math.PI/2-remaining*Math.TAU*5, orbit=r*(.575+.30*(1-p*p));
+        int bx=cx+(int)(Math.cos(ball)*orbit*1.15),by=cy+(int)(Math.sin(ball)*orbit*.94);
+        CasinoTheme.disk(g,bx,by,3,0xFFEADBB8);g.fill(bx-1,by-2,bx+1,by,0xFFFFFFFF);
+        if(!results.isEmpty()&&p>=1)centered(g,tr("chip_result",result,num(round(),"payout")),cx,y+h-14,w-12,CasinoTheme.GOLD,true);
     }
     static String cardText(int id){if(id<0)return "";int rank=id%13+1;String value=rank==1?"A":rank==11?"J":rank==12?"Q":rank==13?"K":""+rank;return value+"SHCD".charAt(id/13);}
     static int total(JsonArray cards){int sum=0,aces=0;for(var value:cards){int id=value.getAsInt();if(id<0)return -1;int rank=id%13+1;if(rank==1){sum+=11;aces++;}else sum+=Math.min(10,rank);}while(sum>21&&aces-->0)sum-=10;return sum;}

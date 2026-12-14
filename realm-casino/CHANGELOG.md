@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — Roulette chips
+
+- Exchange 100 roulette chips for one Realm Origins euro in either direction at any roulette table.
+- Stack bets on multiple numbers, columns, dozens and even-money spaces. Spin immediately or let the 14-second betting window close.
+- Watch the numbered wheel settle on the server result. Winnings go to the player’s chip balance.
+- Update server and clients together for protocol 4. Existing worlds load with zero chips per player.
+
 ## 0.3.0 — Beta, the royal tables
 
 - Added an original five-reel slot cabinet, published left-to-right three/four/five-match payouts and a 94.9951171875% theoretical gross return.

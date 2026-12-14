@@ -192,39 +192,12 @@ for name,kind in (("card_ace","ace"),("card_king","king"),("card_back","back")):
         crown(d,10,17,1.2);d.rectangle((13,29,19,33),fill=GOLD)
     save(name,im)
 
-# A standard European roulette wheel. Numbered pockets use tiny engraved marks
-# in block art; the exact numbers and fair server rules are in the full-size UI.
-im=Image.new("RGBA",(128,128));d=ImageDraw.Draw(im)
-d.ellipse((2,2,125,125),fill=(42,29,23,255),outline=DEEP,width=3)
-d.ellipse((5,5,122,122),fill=GOLD,outline=LIGHT,width=2)
-for i in range(37):
-    a=-90+i*360/37;b=-90+(i+1)*360/37
-    fill=GREEN if i==0 else (RED if i%2 else (26,31,29,255))
-    d.pieslice((9,9,118,118),a,b,fill=fill,outline=DEEP)
-    mid=math.radians((a+b)/2)
-    x,y=64+math.cos(mid)*47,64+math.sin(mid)*47
-    d.rectangle((round(x)-1,round(y)-1,round(x)+1,round(y)+1),fill=CREAM)
-d.ellipse((27,27,100,100),fill=GOLD,outline=LIGHT,width=2)
-d.ellipse((31,31,96,96),fill=(93,58,35,255),outline=DEEP,width=2)
-d.ellipse((39,39,88,88),fill=(120,78,43,255),outline=GOLD,width=2)
-for a in range(0,360,45):
-    r=math.radians(a);d.line((64+math.cos(r)*9,64+math.sin(r)*9,64+math.cos(r)*24,64+math.sin(r)*24),fill=GOLD,width=2)
-d.ellipse((56,56,71,71),fill=GOLD,outline=LIGHT)
-d.ellipse((59,59,68,68),fill=(217,176,94,255))
-save("roulette_wheel",im)
-
-im=noise((64,128),GREEN,2);d=ImageDraw.Draw(im)
-d.rectangle((1,1,62,126),outline=GOLD)
-d.rectangle((5,4,58,19),outline=CREAM);digits(d,30,9,0)
-reds={1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36}
-for row in range(12):
-    for col in range(3):
-        n=row*3+col+1;x=5+col*18;y=20+row*8
-        d.rectangle((x,y,x+17,y+7),fill=RED if n in reds else INK,outline=(179,165,112,255))
-        # Numerals are actual drawn glyphs in this generated tiny map.
-        digits(d,x+(7 if n<10 else 5),y+1,n)
-d.line((5,118,58,118),fill=GOLD)
-save("roulette_layout",im)
+# The block faces use the same pocket sequence and cloth as the betting screen.
+gui = ASSETS / "textures/gui"
+wheel = Image.open(gui / "roulette_rotor.png").convert("RGBA")
+cloth = Image.open(gui / "roulette_cloth.png").convert("RGB")
+save("roulette_wheel", wheel.transpose(Image.Transpose.ROTATE_90).resize((256,256), Image.Resampling.LANCZOS))
+save("roulette_layout", cloth.transpose(Image.Transpose.ROTATE_90).resize((128,256), Image.Resampling.LANCZOS))
 
 im=noise((128,128),GREEN,2);d=ImageDraw.Draw(im)
 d.rectangle((1,1,126,126),outline=GOLD,width=2)

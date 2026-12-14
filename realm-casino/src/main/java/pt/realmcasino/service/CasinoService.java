@@ -144,7 +144,8 @@ public final class CasinoService {
                 case "table_start","table_leave","table_hit","table_stand","table_fold","table_check","table_call","table_allin"->Set.of("nonce","version","round","revision");
                 case "table_raise"->Set.of("nonce","version","round","revision","amount");
                 case "hit","stand","advance","cashout"->Set.of("nonce","version","round","revision");
-                case "deposit","withdraw","claim"->Set.of("nonce","version","amount");
+                case "roulette_spin"->Set.of("nonce","version","layout");
+                case "buy_chips","redeem_chips","deposit","withdraw","claim"->Set.of("nonce","version","amount");
                 case "configure"->Set.of("nonce","version","name","minBet","maxBet");
                 default->throw failure("invalid_request");
             };
@@ -153,6 +154,16 @@ public final class CasinoService {
             // Consume before any write. A replay can never debit a wallet twice, including error/recovery paths.
             SESSIONS.put(player.getUUID(),session.refreshNonce());data.requireAvailable();
             String message=switch(operation) {
+                case "roulette_spin" -> { spinLayout(player, machine, payload); yield "gui.realmcasino.bet_accepted"; }
+                case "buy_chips","redeem_chips" -> {
+                    if (machine.kind() != Kind.ROULETTE) throw failure("invalid_request");
+                    requireEconomy(player);
+                    long amount = positive(payload,"amount");
+                    long delta = operation.equals("buy_chips") ? amount : -amount;
+                    var next = data.ledger().changeChips(player.getUUID(),delta);
+                    WalletJournal.transfer(player,-delta,operation,next,data.states());
+                    yield "gui.realmcasino.exchange_done";
+                }
                 case "bet"->{bet(player,machine,payload);yield "gui.realmcasino.bet_accepted";}
                 case "table_join"->{join(player,machine,payload);yield "gui.realmcasino.table_joined";}
                 case "table_start","table_leave","table_hit","table_stand","table_fold","table_check","table_call","table_allin","table_raise"->{tableAction(player,machine,payload,operation.substring(6));yield "";}
@@ -170,6 +181,33 @@ public final class CasinoService {
             catch(RuntimeException|LinkageError expired){closeSnapshot(player,error(problem));}
         }
     }
+    private static void spinLayout(ServerPlayer player, Machine machine, JsonObject payload) {
+        if (machine.kind() != Kind.ROULETTE) throw failure("invalid_request");
+        var parts = string(payload,"layout",600).split(",", -1);
+        if (parts.length != Roulette.SPOTS) throw failure("invalid_selection");
+        var chips = new ArrayList<Integer>();
+        for (String part : parts) {
+            if (!part.matches("0|[1-9][0-9]{0,9}")) throw failure("invalid_selection");
+            chips.add(Integer.parseInt(part));
+        }
+        long stake = Roulette.stake(chips);
+        var config = CasinoConfig.get();
+        if (stake < config.minBet() || stake > config.maxBet()) throw failure("invalid_stake");
+        var data = CasinoData.get(player.getServer());
+        UUID who = player.getUUID(), id = UUID.randomUUID();
+        long time = now();
+        if (data.ledger().playerBusy(who)) throw failure("hand_active");
+        var next = data.ledger().changeChips(who,-stake).startBet(machine.id(),who,stake,id,machine.version(),time);
+        int result = Roulette.draw(RANDOM::nextInt);
+        long payout = Roulette.layoutPayout(chips,result);
+        var game = new GameState(id,machine.id(),who,Kind.ROULETTE,stake,time,time,1,null,chips,result,"LAYOUT",-1,payout,true);
+        next = next.settleRoulette(id,chips,result,time);
+        var games = new LinkedHashMap<>(data.states());
+        games.put(who,game);
+        data.replace(next,games);
+        publish(player.getServer(),game);
+    }
+
     private static void bet(ServerPlayer player,Machine machine,JsonObject payload) {
         requireEconomy(player);CasinoConfig config=CasinoConfig.get();long stake=positive(payload,"amount");
         if(stake<config.minBet()||stake>config.maxBet())throw failure("invalid_stake");
@@ -185,11 +223,7 @@ public final class CasinoService {
             case HORSES->{if(!selection.isEmpty())throw failure("invalid_request");yield GameState.horses(round,machine.id(),player.getUUID(),stake,now,Math.toIntExact(integer(payload,"number")),HorseRace.draw(RANDOM::nextInt));}
             case SLOTS->{if(!selection.isEmpty()||payload.has("number"))throw failure("invalid_request");yield GameState.slots(round,machine.id(),player.getUUID(),stake,now,Slots.draw(RANDOM::nextInt));}
             case ROULETTE->{
-                Roulette.Type type;
-                try{type=Roulette.Type.valueOf(selection.toUpperCase(Locale.ROOT));}catch(RuntimeException e){throw failure("invalid_selection");}
-                if(type!=Roulette.Type.NUMBER&&payload.has("number"))throw failure("invalid_request");
-                int number=type==Roulette.Type.NUMBER?Math.toIntExact(integer(payload,"number")):-1;
-                Roulette.Bet bet=new Roulette.Bet(type,number);yield GameState.roulette(round,machine.id(),player.getUUID(),stake,now,bet,Roulette.draw(RANDOM::nextInt));
+                throw failure("invalid_request");
             }
             case PLINKO, WHEEL, CHICKEN->{
                 if(!selection.isEmpty()||payload.has("number"))throw failure("invalid_request");
@@ -329,7 +363,7 @@ public final class CasinoService {
         boolean economy=false;long balance=0;
         try{economy=ChroniclesBridge.loaded()&&ChroniclesBridge.available(player);if(economy)balance=ChroniclesBridge.balance(player);}catch(RuntimeException|LinkageError ignored){}
         out.addProperty("economyAvailable",economy&&!data.frozen()&&data.journal()==null);out.addProperty("balance",balance);
-        out.addProperty("bank",machine.bank());out.addProperty("reserved",machine.reserved());out.addProperty("available",machine.available());out.addProperty("pending",data.ledger().pending(player.getUUID()));
+        out.addProperty("chips",data.ledger().chips(player.getUUID()));out.addProperty("bank",machine.bank());out.addProperty("reserved",machine.reserved());out.addProperty("available",machine.available());out.addProperty("pending",data.ledger().pending(player.getUUID()));
         out.addProperty("shared",TableGame.shared(machine.kind()));out.addProperty("playerId",player.getUUID().toString());
         out.addProperty("capital",machine.capital());out.addProperty("casinoTaxBasisPoints",CrownBridge.rate(player.getServer()));out.addProperty("treasuryAvailable",CrownBridge.available());
         out.addProperty("minBet",machine.minBet());out.addProperty("maxBet",machine.maxBet());out.addProperty("serverMin",config.minBet());out.addProperty("serverMax",config.maxBet());
@@ -346,7 +380,7 @@ public final class CasinoService {
     private static JsonObject round(GameState game) {
         JsonObject out=new JsonObject();out.addProperty("id",game.id().toString());out.addProperty("game",game(game.kind()));out.addProperty("phase",game.finished()?"settled":"active");out.addProperty("stake",game.stake());out.addProperty("payout",game.payout());out.addProperty("maxPayout",CasinoLedger.maximumPayout(game.kind(),game.stake()));out.addProperty("startedAt",game.startedAt());out.addProperty("deadline",game.deadline());out.addProperty("revision",game.revision());out.addProperty("selectionNumber",game.betNumber());
         out.addProperty("outcome",!game.finished()?"":game.kind()==Kind.BLACKJACK?(game.blackjack().outcome()==Blackjack.Outcome.LOSS?"lose":game.blackjack().outcome().name().toLowerCase(Locale.ROOT)):game.payout()>game.stake()?"win":game.payout()==game.stake()?"push":"lose");
-        JsonArray result=new JsonArray(),pc=new JsonArray(),dc=new JsonArray();game.reels().forEach(result::add);if(game.kind()==Kind.ROULETTE)result.add(game.rouletteNumber());
+        JsonArray result=new JsonArray(),pc=new JsonArray(),dc=new JsonArray();if(game.kind()!=Kind.ROULETTE)game.reels().forEach(result::add);if(game.kind()==Kind.ROULETTE)result.add(game.rouletteNumber());
         if(game.blackjack()!=null){game.blackjack().player().forEach(pc::add);dc.add(game.blackjack().dealer().getFirst());if(game.finished())for(int i=1;i<game.blackjack().dealer().size();i++)dc.add(game.blackjack().dealer().get(i));else dc.add(-1);}
         if(game.kind()==Kind.CHICKEN){
             out.addProperty("steps",game.reels().size());out.addProperty("crashed",ChickenRoad.crashed(game.reels()));
@@ -417,7 +451,7 @@ public final class CasinoService {
     private static void requirePlayer(ServerPlayer player){if(player==null||player.getServer()==null||!player.getServer().isSameThread()||!player.isAlive()||player.isSpectator())throw failure("invalid_request");}
     private static JsonObject parse(String json) {
         if(json==null||json.length()>2048)throw failure("invalid_request");
-        try(JsonReader reader=new JsonReader(new StringReader(json))){JsonObject out=new JsonObject();reader.beginObject();while(reader.hasNext()){String name=reader.nextName();if(out.has(name)||name.length()>24||out.size()>=10)throw failure("invalid_request");JsonToken token=reader.peek();if(token==JsonToken.STRING){String value=reader.nextString();if(value.length()>256)throw failure("invalid_request");out.addProperty(name,value);}else if(token==JsonToken.NUMBER){String value=reader.nextString();if(!value.matches("-?(0|[1-9][0-9]{0,18})"))throw failure("invalid_request");out.addProperty(name,Long.parseLong(value));}else throw failure("invalid_request");}reader.endObject();if(reader.peek()!=JsonToken.END_DOCUMENT)throw failure("invalid_request");return out;}catch(IOException|RuntimeException problem){throw failure("invalid_request");}
+        try(JsonReader reader=new JsonReader(new StringReader(json))){JsonObject out=new JsonObject();reader.beginObject();while(reader.hasNext()){String name=reader.nextName();if(out.has(name)||name.length()>24||out.size()>=10)throw failure("invalid_request");JsonToken token=reader.peek();if(token==JsonToken.STRING){String value=reader.nextString();if(value.length()>(name.equals("layout")?600:256))throw failure("invalid_request");out.addProperty(name,value);}else if(token==JsonToken.NUMBER){String value=reader.nextString();if(!value.matches("-?(0|[1-9][0-9]{0,18})"))throw failure("invalid_request");out.addProperty(name,Long.parseLong(value));}else throw failure("invalid_request");}reader.endObject();if(reader.peek()!=JsonToken.END_DOCUMENT)throw failure("invalid_request");return out;}catch(IOException|RuntimeException problem){throw failure("invalid_request");}
     }
     private static void fields(JsonObject payload,Set<String> allowed){if(!allowed.containsAll(payload.keySet()))throw failure("invalid_request");}
     private static long integer(JsonObject payload,String key){if(!payload.has(key)||!payload.get(key).isJsonPrimitive()||!payload.getAsJsonPrimitive(key).isNumber())throw failure("invalid_request");return payload.get(key).getAsLong();}

@@ -34,6 +34,27 @@ public final class Roulette {
         public int multiplier(int result) { return wins(result) ? type == Type.NUMBER ? 36 : 2 : 0; }
         public long payout(long stake, int result) { return Money.multiply(Money.positive(stake), multiplier(result)); }
     }
+    public static final int SPOTS = 49;
+    public static long stake(java.util.List<Integer> chips) {
+        if (chips.size() != SPOTS) throw new DomainException("invalid");
+        long total = 0;
+        for (int count : chips) total = Money.add(total, count);
+        return Money.positive(total);
+    }
+
+    /** Straight numbers, columns, dozens, then low/even/red/black/odd/high. */
+    public static long layoutPayout(java.util.List<Integer> chips, int result) {
+        stake(chips);
+        pocket(result);
+        long total = Money.multiply(chips.get(result), 36);
+        if (result == 0) return total;
+        total = Money.add(total, Money.multiply(chips.get(37 + (result - 1) % 3), 3));
+        total = Money.add(total, Money.multiply(chips.get(40 + (result - 1) / 12), 3));
+        for (int spot : new int[]{result <= 18 ? 43 : 48, result % 2 == 0 ? 44 : 47, isRed(result) ? 45 : 46})
+            total = Money.add(total, Money.multiply(chips.get(spot), 2));
+        return total;
+    }
+
     public static int draw(IntUnaryOperator entropy) {
         int result = Objects.requireNonNull(entropy, "entropy").applyAsInt(POCKETS);
         pocket(result);

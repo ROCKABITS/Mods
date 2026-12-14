@@ -45,4 +45,13 @@ class RouletteTest {
         assertThrows(DomainException.class, () -> new Roulette.Bet(Roulette.Type.RED, 1));
         assertThrows(DomainException.class, () -> Roulette.Bet.number(0).payout(Money.MAX_CENTS, 0));
     }
+    @Test void eachLayoutSpotReturnsThirtySixChipsAcrossAllThirtySevenOutcomes() {
+        for(int spot=0;spot<Roulette.SPOTS;spot++) {
+            var chips=new java.util.ArrayList<>(java.util.Collections.nCopies(Roulette.SPOTS,0));
+            chips.set(spot,1);
+            long returns=0;
+            for(int pocket=0;pocket<37;pocket++)returns+=Roulette.layoutPayout(chips,pocket);
+            assertEquals(36,returns,"Spot "+spot);
+        }
+    }
 }
